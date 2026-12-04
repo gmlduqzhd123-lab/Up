@@ -1,0 +1,125 @@
+export const learningKey = "elementary-promotion-encyclopedia:v1";
+
+export const practiceModes = {
+  vice: {
+    title: "교감 승진",
+    label: "교감",
+    maximum: 200,
+    scoreTitle: "근무성적·다면평가 합산점",
+    years: [99, 95, 97, 98, 94],
+    initial: [0, 2, 3],
+    fixed: [["경력평정", 70], ["직무연수", 18], ["교감 자격연수", 9], ["연구실적", 3]],
+  },
+  principal: {
+    title: "교장 승진",
+    label: "교장",
+    maximum: 185,
+    scoreTitle: "근무성적 평정점",
+    years: [99, 97, 96],
+    initial: [0, 1, 2],
+    fixed: [["경력평정", 70], ["직무연수", 6], ["교장 자격연수", 9]],
+  },
+};
+
+export function todayInKorea(now = new Date()) {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+export function isDate(date) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+}
+
+export function displayDate(date) {
+  const [year, month, day] = date.split("-").map(Number);
+  return `${year}. ${month}. ${day}.`;
+}
+
+export function dayBefore(date) {
+  return new Date(new Date(`${date}T00:00:00Z`).getTime() - 86_400_000).toISOString().slice(0, 10);
+}
+
+export function appliesOn(rule, date) {
+  return isDate(date) && (!rule.from || rule.from <= date) && (!rule.until || date < rule.until);
+}
+
+export function practiceResult(mode, selected) {
+  const config = practiceModes[mode];
+  if (!config || selected.length !== 3 || new Set(selected).size !== 3 ||
+      selected.some(index => !Number.isInteger(index) || index < 0 || index >= config.years.length)) return null;
+
+  const weights = [34, 33, 33];
+  const rows = [...selected].sort((a, b) => a - b).map((index, order) => ({
+    index,
+    rating: config.years[index],
+    weight: weights[order],
+    thousandths: Math.round(config.years[index] * weights[order] * 10),
+  }));
+  const weightedThousandths = rows.reduce((sum, row) => sum + row.thousandths, 0);
+  const fixed = config.fixed.reduce((sum, [, score]) => sum + score, 0);
+  return { rows, weighted: weightedThousandths / 1000, subtotal: (weightedThousandths + fixed * 1000) / 1000 };
+}
+
+export function normalizeSearch(value) {
+  return value.normalize("NFKC").toLocaleLowerCase("ko-KR").replace(/[\p{P}\p{Z}\s]/gu, "");
+}
+
+export function makeRoute(path, params = {}) {
+  const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value));
+  return `#/${path}${query.size ? `?${query}` : ""}`;
+}
+
+export function parseRoute(hash) {
+  const [path, query] = (hash.startsWith("#/") ? hash.slice(2) : "").split("?", 2);
+  return { segments: path.split("/").filter(Boolean), params: new URLSearchParams(query) };
+}
+
+function indexedText(value) {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(indexedText).join(" ");
+  if (value !== null && typeof value === "object") return Object.values(value).map(indexedText).join(" ");
+  return "";
+}
+
+export function makeSearchIndex(catalog, today) {
+  const regionById = new Map(catalog.regions.map(region => [region.id, region]));
+  const items = [
+    ...catalog.guides.map(guide => ({ type: "guide", title: guide.title, summary: guide.summary, aliases: [guide.label, ...guide.aliases], body: indexedText(guide.blocks), href: makeRoute(`guide/${guide.id}`) })),
+    ...catalog.glossary.map(term => ({ type: "term", title: term.term, summary: term.summary, aliases: term.aliases, href: makeRoute(`glossary/${term.id}`) })),
+    ...catalog.regions.map(region => ({ type: "region", title: `${region.name} 지역 기준`, summary: region.summary, aliases: [region.name, ...region.aliases], body: region.authority, href: makeRoute(`regions/${region.id}`) })),
+    ...catalog.rules.map(rule => {
+      const region = regionById.get(rule.region).name;
+      const asOf = appliesOn(rule, today) ? today : rule.from;
+      return {
+        type: "rule", title: `${region} ${rule.title}`, summary: `${rule.amount} · ${displayDate(rule.from)} 적용 기준`,
+        aliases: [rule.title], body: `${rule.body} ${rule.condition ?? ""}`, current: appliesOn(rule, today),
+        href: makeRoute(`regions/${rule.region}`, { asOf, rule: rule.id }),
+      };
+    }),
+  ];
+  return items.map(item => ({ ...item, normalized: normalizeSearch(indexedText([item.title, item.aliases, item.summary, item.body ?? ""])) }));
+}
+
+export function search(index, query, type = "all") {
+  const normalized = normalizeSearch(query);
+  if (!normalized) return [];
+  const words = query.trim().split(/\s+/u).map(normalizeSearch).filter(Boolean);
+  return index
+    .filter(item => (type === "all" || item.type === type) &&
+      (item.normalized.includes(normalized) || words.every(word => item.normalized.includes(word))))
+    .map(item => {
+      const title = normalizeSearch(item.title);
+      const aliasMatch = item.aliases.some(alias => normalizeSearch(alias) === normalized);
+      const relevance = (title === normalized || aliasMatch ? 50 : 0) + (title.includes(normalized) ? 20 : 0) + (item.current ? 2 : 0);
+      return { item, relevance };
+    })
+    .sort((a, b) => b.relevance - a.relevance || a.item.title.localeCompare(b.item.title, "ko-KR"))
+    .map(row => row.item);
+}
+
+export function parseLearning(raw, validChecklist, validBookmarks) {
+  const saved = raw ? JSON.parse(raw) : {};
+  const known = (items, valid) => Array.isArray(items) ? [...new Set(items.filter(id => valid.has(id)))] : [];
+  return { checked: known(saved?.checked, validChecklist), bookmarks: known(saved?.bookmarks, validBookmarks) };
+}

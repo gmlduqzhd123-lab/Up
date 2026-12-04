@@ -1,0 +1,244 @@
+{
+  "regions": [
+    {
+      "id": "seoul",
+      "name": "서울",
+      "authority": "서울특별시교육청",
+      "sourceIds": [
+        "seoul"
+      ],
+      "summary": "초등·특수학교(초등) 교원과 교육전문직원 인사관리원칙을 확인할 수 있습니다.",
+      "aliases": [
+        "서울특별시"
+      ],
+      "coverage": "directory"
+    },
+    {
+      "id": "busan",
+      "name": "부산",
+      "authority": "부산광역시교육청",
+      "sourceIds": [
+        "busan"
+      ],
+      "summary": "유·초등교원과 교육전문직원 인사관리기준 및 세부기준입니다.",
+      "aliases": [
+        "부산광역시"
+      ],
+      "coverage": "directory"
+    },
+    {
+      "id": "daegu",
+      "name": "대구",
+      "authority": "대구광역시교육청",
+      "sourceIds": [
+        "daegu"
+      ],
+      "summary": "초등 교육공무원 인사관리원칙 공표 게시물입니다.",
+      "aliases": [
+        "대구광역시"
+      ],
+      "coverage": "directory"
+    },
+    {
+      "id": "incheon",
+      "name": "인천",
+      "authority": "인천광역시교육청",
+      "sourceIds": [
+        "incheon"
+      ],
+      "summary": "유치원·초등·영양 교육공무원 인사관리 고시문입니다.",
+      "aliases": [
+        "인천광역시"
+      ],
+      "coverage": "directory"
+    },
+    {
+      "id": "gwangju",
+      "name": "광주",
+      "authority": "전남광주통합특별시교육청",
+      "sourceIds": [
+        "gwangju-2026",
+        "gwangju-2027",
+        "transition",
+        "integration"
+      ],
+      "summary": "종전 광주 관할 초등 인사 기준입니다. 2027학년도 승진임용의 우선 고려 요건과 적용 시점을 확인할 수 있습니다.",
+      "aliases": [
+        "광주광역시",
+        "광주권",
+        "통합교육청"
+      ],
+      "coverage": "detailed"
+    },
+    {
+      "id": "daejeon",
+      "name": "대전",
+      "authority": "대전광역시교육청",
+      "sourceIds": [
+        "daejeon"
+      ],
+      "summary": "교원인사 게시판에서 초등 관련 공고와 담당 안내를 확인할 수 있습니다.",
+      "aliases": [
+        "대전광역시"
+      ],
+      "coverage": "directory"
+    },
+    {
+      "id": "ulsan",
+      "name": "울산",
+      "authority": "울산광역시교육청",
+      "sourceIds": [
+        "ulsan"
+      ],
+      "summary": "초등 승진 사무처리요령과 가산점 인정 자료입니다.",
+      "aliases": [
+        "울산광역시"
+      ],
+      "coverage": "directory"
+    },
+    {
+      "id": "sejong",
+      "name": "세종",
+      "authority": "세종특별자치시교육청",
+      "sourceIds": [
+        "sejong"
+      ],
+      "summary": "교원 인사와 평정 담당을 안내하는 공식 게시처입니다.",
+      "aliases": [
+        "세종시",
+        "세종특별자치시"
+      ],
+      "coverage": "directory"
+    },
+    {
+      "id": "gyeonggi",
+      "name": "경기",
+      "authority": "경기도교육청",
+      "sourceIds": [
+        "gyeonggi"
+      ],
+      "summary": "유치원·초등 교육공무원 인사관리세부기준입니다.",
+      "aliases": [
+        "경기도"
+      ],
+      "coverage": "directory"
+    },
+    {
+      "id": "gangwon",
+      "name": "강원",
+      "authority": "강원특별자치도교육청",
+      "sourceIds": [
+        "gangwon"
+      ],
+      "summary": "승진과 평정의 기본 방침을 확인할 수 있는 교육공무원 인사관리 규칙입니다.",
+      "aliases": [
+        "강원도",
+        "강원특별자치도"
+      ],
+      "coverage": "directory"
+    },
+    {
+      "id": "chungbuk",
+      "name": "충북",
+      "authority": "충청북도교육청",
+      "sourceIds": [
+        "chungbuk"
+      ],
+      "summary": "초등 승진가산점 평정 규정의 2027년 3월 시행본입니다.",
+      "aliases": [
+        "충청북도"
+      ],
+      "coverage": "directory"
+    },
+    {
+      "id": "chungnam",
+      "name": "충남",
+      "authority": "충청남도교육청",
+      "sourceIds": [
+        "chungnam"
+      ],
+      "summary": "유·초등 교육공무원 인사관리원칙 안내 자료입니다.",
+      "aliases": [
+        "충청남도"
+      ],
+      "coverage": "directory"
+    },
+    {
+      "id": "jeonbuk",
+      "name": "전북",
+      "authority": "전북특별자치도교육청",
+      "sourceIds": [
+        "jeonbuk"
+      ],
+      "summary": "유·초등 인사업무처리요령과 승진·전보 가산점 평정자료입니다.",
+      "aliases": [
+        "전라북도",
+        "전북특별자치도"
+      ],
+      "coverage": "directory"
+    },
+    {
+      "id": "jeonnam",
+      "name": "전남",
+      "authority": "전남광주통합특별시교육청",
+      "sourceIds": [
+        "jne-guide",
+        "jne-rules",
+        "jne-2027",
+        "transition",
+        "integration"
+      ],
+      "summary": "종전 전라남도 관할 유·초등 기준입니다. 농어촌, 연구학교, 거주 경력 등 바뀌는 항목을 날짜별로 확인할 수 있습니다.",
+      "aliases": [
+        "전라남도",
+        "전남권",
+        "여수",
+        "목포",
+        "순천",
+        "광양",
+        "통합교육청"
+      ],
+      "coverage": "detailed"
+    },
+    {
+      "id": "gyeongbuk",
+      "name": "경북",
+      "authority": "경상북도교육청",
+      "sourceIds": [
+        "gyeongbuk"
+      ],
+      "summary": "초등 인사관리지침과 별도 승진업무처리요령이 있습니다.",
+      "aliases": [
+        "경상북도"
+      ],
+      "coverage": "directory"
+    },
+    {
+      "id": "gyeongnam",
+      "name": "경남",
+      "authority": "경상남도교육청",
+      "sourceIds": [
+        "gyeongnam"
+      ],
+      "summary": "초등 교육공무원 인사관리기준과 개정 공고입니다.",
+      "aliases": [
+        "경상남도"
+      ],
+      "coverage": "directory"
+    },
+    {
+      "id": "jeju",
+      "name": "제주",
+      "authority": "제주특별자치도교육청",
+      "sourceIds": [
+        "jeju"
+      ],
+      "summary": "교육공무원 승진가산점 평정규정의 2027년 3월 시행본입니다.",
+      "aliases": [
+        "제주도",
+        "제주특별자치도"
+      ],
+      "coverage": "directory"
+    }
+  ]
+}

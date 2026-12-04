@@ -1,0 +1,346 @@
+{
+  "rules": [
+    {
+      "id": "jne-scope",
+      "key": "scope",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "전남·광주 통합 이후 전남 기준",
+      "amount": "종전 전라남도 관할",
+      "body": "통합 이후에도 종전 훈령은 폐지 또는 새 기준 시행 전까지 기존 적용 지역에서 효력을 유지합니다. 통합 전 임용·선발된 교육공무원은 원칙적으로 종전 관할에서 근무합니다. 관할구역 간 교류에는 본인 동의가 필요합니다.",
+      "basis": "임용일",
+      "from": "2026-07-01",
+      "until": null,
+      "status": "verified",
+      "sources": [
+        "transition",
+        "integration"
+      ]
+    },
+    {
+      "id": "jne-appoint-26",
+      "key": "appointment",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "교감·교장 우선임용",
+      "amount": "승진 예정 인원 3배수 범위",
+      "body": "정년퇴직일까지 만 1년 남은 사람, 자격 취득 연도가 빠른 사람, 도서 가급지 학교 근무를 희망하는 사람 순으로 우선임용할 수 있습니다. 원로교사, 상위 자격 취득 후 신규 채용 등은 적용 예외가 있습니다.",
+      "basis": "임용일",
+      "from": "2026-03-01",
+      "until": "2027-03-01",
+      "status": "verified",
+      "sources": [
+        "jne-2026"
+      ]
+    },
+    {
+      "id": "jne-appoint-27",
+      "key": "appointment",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "교감·교장 우선임용",
+      "amount": "승진 예정 인원 3배수 범위",
+      "body": "정년퇴직일까지 만 1년 남은 사람, 자격 취득 연도가 빠른 사람, 도서 가급지 학교 근무 희망자 순으로 우선임용할 수 있습니다. 같은 조건 안에서는 명부 순위를 따르며, 자격취득연도 우대는 연도 순을 먼저 봅니다. 적용 예외는 제7조를 확인하세요.",
+      "basis": "임용일",
+      "from": "2027-03-01",
+      "until": null,
+      "status": "verified",
+      "sources": [
+        "jne-2027-art7",
+        "jne-2027"
+      ],
+      "condition": "특별법 제78조 적용 대상과 2027학년도 전남 신규교사 적용례는 기준 제2조와 부칙을 확인합니다."
+    },
+    {
+      "id": "jne-training-cap",
+      "key": "training-credit",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "연수이수실적 공통가산점",
+      "amount": "학년도 0.08점 · 누적 0.8점",
+      "body": "기록·관리되는 연수이수 학점은 학점당 0.02점입니다. 직무연수 성적평정에 사용한 연수는 전남 평정요령에서 연수학점 가산점에 중복 반영하지 않도록 안내합니다.",
+      "basis": "평정 기준일",
+      "from": "2026-02-28",
+      "until": null,
+      "status": "verified",
+      "sources": [
+        "jne-rules",
+        "jne-guide"
+      ]
+    },
+    {
+      "id": "jne-islands",
+      "key": "islands",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "도서·벽지학교 근무",
+      "amount": "합계 상한 3.0점",
+      "body": "도서학교와 벽지학교의 급지에 따라 월·일 배점이 달라집니다. 근무기간에 해당 학교가 인정 급지에 있었는지 지정 자료에서 확인하세요.",
+      "basis": "실적 취득일",
+      "from": "2026-03-01",
+      "until": null,
+      "status": "verified",
+      "sources": [
+        "jne-rules",
+        "jne-table",
+        "islands"
+      ],
+      "condition": "화면의 기준일은 원문을 찾는 기준입니다. 실제로는 학교 지정 기간과 개인 근무기간이 일치하는 구간을 평정합니다."
+    },
+    {
+      "id": "jne-rural-rates",
+      "key": "rural-rates",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "농어촌·시 지역 균형발전학교 월 배점",
+      "amount": "급지별 월 0.0053~0.0114점",
+      "body": "2026년 3월 1일 이후 경력부터 농·어촌교육진흥학교 1~6급지는 차례로 월 0.0114·0.0105·0.0097·0.0079·0.0063·0.0053점입니다. 시 지역 균형발전학교는 지정 4~6급지의 배점을 사용합니다.",
+      "basis": "실적 취득일",
+      "from": "2026-03-01",
+      "until": null,
+      "status": "verified",
+      "sources": [
+        "jne-rules",
+        "jne-table"
+      ],
+      "condition": "2026년 2월 28일까지 취득한 실적은 당시 구간별 급지와 배점에 따라 산정합니다."
+    },
+    {
+      "id": "jne-rural-cap-1",
+      "key": "rural-cap",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "농어촌·시 지역 균형발전학교 합산 상한",
+      "amount": "합산 상한 1.0점",
+      "body": "농·어촌교육진흥학교와 시 지역 균형발전학교의 인정 실적을 합친 상한입니다. 2028년 2월 29일 평정까지 이 경과 상한을 적용합니다.",
+      "basis": "평정 기준일",
+      "from": "2026-03-01",
+      "until": "2028-03-01",
+      "status": "verified",
+      "sources": [
+        "jne-rules"
+      ]
+    },
+    {
+      "id": "jne-rural-cap-15",
+      "key": "rural-cap",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "농어촌·시 지역 균형발전학교 합산 상한",
+      "amount": "합산 상한 1.5점",
+      "body": "2028년 2월 29일까지의 경과 상한이 끝난 뒤에는 농·어촌교육진흥학교와 시 지역 균형발전학교 근무경력의 합산 상한이 1.5점입니다.",
+      "basis": "평정 기준일",
+      "from": "2028-03-01",
+      "until": null,
+      "status": "verified",
+      "sources": [
+        "jne-rules"
+      ],
+      "condition": "시 지역 균형발전학교 단독 상한은 1.0점입니다."
+    },
+    {
+      "id": "jne-research-125",
+      "key": "research-cap",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "연구학교 근무 가산점",
+      "amount": "합산 상한 1.25점",
+      "body": "교육감 지정 연구학교는 월 0.0167점, 교육장 지정 연구학교는 월 0.0139점입니다. 1.25점은 교육부장관 지정 연구학교 가산점도 포함한 상한입니다.",
+      "basis": "평정 기준일",
+      "from": "2026-02-28",
+      "until": "2027-03-01",
+      "status": "verified",
+      "sources": [
+        "jne-research",
+        "jne-rules"
+      ]
+    },
+    {
+      "id": "jne-research-100",
+      "key": "research-cap",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "연구학교 근무 가산점",
+      "amount": "합산 상한 1.0점",
+      "body": "교육감 지정 연구학교는 월 0.0144점, 교육장 지정 연구학교는 월 0.012점입니다. 1.0점은 교육부장관 지정 연구학교 가산점도 포함한 상한입니다.",
+      "basis": "평정 기준일",
+      "from": "2027-03-01",
+      "until": null,
+      "status": "verified",
+      "sources": [
+        "jne-research",
+        "jne-rules"
+      ]
+    },
+    {
+      "id": "jne-residence-legacy",
+      "key": "residence",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "전남 거주 경력",
+      "amount": "상한 0.5점",
+      "body": "본인 단독거주 월 0.0016점, 전가족 거주 월 0.0025점의 구분을 적용합니다. 주민등록과 인정 거주 조건은 처리요령을 확인합니다.",
+      "basis": "평정 기준일",
+      "from": "2026-02-28",
+      "until": "2027-03-01",
+      "status": "verified",
+      "sources": [
+        "jne-residence",
+        "jne-rules"
+      ]
+    },
+    {
+      "id": "jne-residence-next",
+      "key": "residence",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "전남 거주 경력",
+      "amount": "월 0.0027점 · 상한 0.5점",
+      "body": "본인의 전남 거주 기준으로 통일됩니다. 2012년 6월 1일 이후 인정되는 거주 경력부터 적용하는 기준입니다.",
+      "basis": "평정 기준일",
+      "from": "2027-03-01",
+      "until": null,
+      "status": "verified",
+      "sources": [
+        "jne-residence",
+        "jne-rules"
+      ]
+    },
+    {
+      "id": "jne-head-month",
+      "key": "head-month",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "보직교사 등 근무경력",
+      "amount": "기본 월 0.012점 · 기본 상한 1.0점",
+      "body": "기본 경력 상한을 넘은 인정 경력은 월 0.003점과 상한 0.25점의 추가경력 규정을 따릅니다. 추가경력점과 1급 정교사 연수성적의 합산 조건, 기타 교육활동으로의 반영 방법은 훈령을 확인하세요.",
+      "basis": "평정 기준일",
+      "from": "2026-02-28",
+      "until": null,
+      "status": "verified",
+      "sources": [
+        "jne-rules",
+        "jne-table"
+      ]
+    },
+    {
+      "id": "jne-head-day",
+      "key": "head-day",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "보직교사 기본경력의 1일 배점",
+      "amount": "훈령 본문과 별표 표기 상이",
+      "body": "전남 훈령 본문은 0.004점, 별표 3과 평정요령은 0.0004점으로 표기합니다. 1개월 미만 경력을 평정할 때는 소속 교육청의 확인이 필요합니다.",
+      "basis": "평정 기준일",
+      "from": "2026-02-28",
+      "until": null,
+      "status": "verify",
+      "sources": [
+        "jne-rules",
+        "jne-table",
+        "jne-guide"
+      ]
+    },
+    {
+      "id": "jne-lesson",
+      "key": "lesson",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "좋은수업 실천연구",
+      "amount": "교내 0.06점 · 교육지원청·도 단위 0.08점",
+      "body": "수업 공개 1회당 점수입니다. 원칙적으로 연 2회를 인정하고 기본 상한은 1.5점입니다. 추가 실적점과 파견 등 예외, 중복 인정 여부는 해당 조항을 확인합니다.",
+      "basis": "평정 기준일",
+      "from": "2026-02-28",
+      "until": null,
+      "status": "verified",
+      "sources": [
+        "jne-rules",
+        "jne-guide"
+      ]
+    },
+    {
+      "id": "jne-homeroom",
+      "key": "homeroom",
+      "region": "jeonnam",
+      "level": "국공립 초등",
+      "title": "학급담임 경력 항목",
+      "amount": "현행 전남 훈령에서는 중등 적용",
+      "body": "지역마다 담임 경력의 인정 여부가 다릅니다. 전남 훈령의 해당 항목은 중등에 적용됩니다. 전북 초등의 담임 경력은 전북교육청 평정자료에서 별도 항목을 확인할 수 있습니다.",
+      "basis": "평정 기준일",
+      "from": "2026-02-28",
+      "until": null,
+      "status": "verified",
+      "sources": [
+        "jne-rules",
+        "jeonbuk"
+      ]
+    },
+    {
+      "id": "gj-scope",
+      "key": "scope",
+      "region": "gwangju",
+      "level": "국공립 초등",
+      "title": "전남·광주 통합 이후 광주 기준",
+      "amount": "종전 광주 관할",
+      "body": "통합 이후에도 종전 훈령은 폐지 또는 새 기준 시행 전까지 기존 적용 지역에서 효력을 유지합니다. 통합 전 임용·선발된 교육공무원은 원칙적으로 종전 관할에서 근무하며 지역 간 교류에는 본인 동의가 필요합니다.",
+      "basis": "임용일",
+      "from": "2026-07-01",
+      "until": null,
+      "status": "verified",
+      "sources": [
+        "transition",
+        "integration"
+      ]
+    },
+    {
+      "id": "gj-guide-26",
+      "key": "current-guide",
+      "region": "gwangju",
+      "level": "국공립 초등",
+      "title": "2026 광주 초등 인사실무",
+      "amount": "2026학년도 공식 안내",
+      "body": "종전 광주 관할의 당해 학년도 자료입니다. 학교에서 받은 승진 평정 공문과 교원인사클린센터의 초등 인사자료를 함께 확인합니다.",
+      "basis": "임용일",
+      "from": "2026-03-01",
+      "until": "2027-03-01",
+      "status": "verified",
+      "sources": [
+        "gwangju-2026"
+      ]
+    },
+    {
+      "id": "gj-appoint-27",
+      "key": "appointment",
+      "region": "gwangju",
+      "level": "국공립 초등",
+      "title": "교감·교장 우선임용",
+      "amount": "3배수 범위에서 우선임용 고려",
+      "body": "어느 한 성이 30% 미만인 성에 해당하는 사람, 명부 3회 이상 등재자, 자격 선취득자, 정년 잔여 2년 이내인 교감 승진 대상자를 고려할 수 있습니다. 우선임용은 승진예정자의 40% 범위에서 제한 적용합니다.",
+      "basis": "임용일",
+      "from": "2027-03-01",
+      "until": null,
+      "status": "verified",
+      "sources": [
+        "gwangju-2027"
+      ],
+      "condition": "정년 잔여 6개월 이하 승진예정자는 원칙적으로 제외되며, 교원 수급상 불가피한 경우의 예외가 있습니다."
+    },
+    {
+      "id": "gj-rank-27",
+      "key": "rank",
+      "region": "gwangju",
+      "level": "국공립 초등",
+      "title": "본인 명부 순위 확인",
+      "amount": "공개 요청 시 본인 순위",
+      "body": "2027학년도 인사관리기준 제11조는 해당 교원이 공개를 요청할 경우 본인의 순위를 공개하도록 정합니다. 명부 순위 확인과 실제 발령 안내의 기준 자료를 함께 확인하세요.",
+      "basis": "임용일",
+      "from": "2027-03-01",
+      "until": null,
+      "status": "verified",
+      "sources": [
+        "gwangju-2027",
+        "points"
+      ]
+    }
+  ]
+}
