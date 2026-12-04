@@ -122,26 +122,57 @@ async function checkProfile(label, options, touch) {
     const cards = page.locator(".video-card");
     assert.equal(await count.textContent(), "100개");
     assert.equal(await cards.count(), 12);
-    const first = cards.first().getByRole("link");
-    assert.equal(await first.getAttribute("target"), "_blank");
-    const firstUrl = await first.getAttribute("href");
-    assert.match(firstUrl, /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
+    const first = cards.first().getByRole("button", {name:/재생$/});
+    const firstId = await first.getAttribute("data-play-video");
+    assert.match(firstId, /^[\w-]{11}$/);
     await screenshot(page, `${label}-videos`);
     await checkAxe(page, `${label} videos`);
+    const videoDialog = page.getByRole("dialog");
+    const inlinePlayer = page.locator("#video-player iframe");
+    const previewOrigin = "https://www.youtube-nocookie.com";
+    await page.route(`${previewOrigin}/embed/**`, route => route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      body: '<html lang="ko"><title>재생 테스트 대역</title></html>',
+    }));
+    const catalogUrl = page.url();
+    assert.equal(await inlinePlayer.count(), 0);
+    const frameRequest = page.waitForRequest(request => request.url().startsWith(`${previewOrigin}/embed/${firstId}?`));
+    await choose(first, touch);
+    const iframeRequest = await frameRequest;
+    await videoDialog.waitFor();
+    const playerUrl = new URL(await inlinePlayer.getAttribute("src"));
+    assert.equal(playerUrl.origin, previewOrigin);
+    assert.equal(playerUrl.pathname, `/embed/${firstId}`);
+    assert.equal(playerUrl.searchParams.get("autoplay"), "1");
+    assert.equal(playerUrl.searchParams.get("playsinline"), "1");
+    assert.match(await inlinePlayer.getAttribute("allow"), /autoplay/);
+    assert.match(await inlinePlayer.getAttribute("title"), /YouTube 플레이어/);
+    assert.equal(new URL(await iframeRequest.headerValue("referer")).origin, url.origin);
+    const bounds = await inlinePlayer.boundingBox();
+    assert.ok(bounds.width >= 200 && bounds.height >= 200);
+    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= options.viewport.width + 1);
+    assert.equal(page.url(), catalogUrl);
+    assert.equal(context.pages().length, 1);
+    if (touch) await choose(videoDialog.getByRole("button", {name:"닫기",exact:true}), true);
+    else await page.keyboard.press("Escape");
+    await inlinePlayer.waitFor({state:"detached"});
+    assert.ok(await first.evaluate(button => document.activeElement === button));
+    assert.equal(page.url(), catalogUrl);
     await choose(page.getByRole("link", { name:"다음 페이지" }), touch);
     await page.getByText("2 / 9쪽", { exact:true }).waitFor();
-    assert.notEqual(await first.getAttribute("href"), firstUrl);
+    assert.notEqual(await first.getAttribute("data-play-video"), firstId);
     if (!touch) {
       await choose(page.getByRole("link", { name:"이전 페이지" }), touch);
       const visited = new Set();
       for (let pageNumber = 1; pageNumber <= 9; pageNumber++) {
         await page.getByText(`${pageNumber} / 9쪽`, { exact:true }).waitFor();
-        const urls = await cards.getByRole("link").evaluateAll(links => links.map(link => link.href));
-        assert.equal(urls.length, pageNumber === 9 ? 4 : 12);
-        for (const videoUrl of urls) {
-          assert.match(videoUrl, /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
-          assert.ok(!visited.has(videoUrl), videoUrl);
-          visited.add(videoUrl);
+        const ids = await cards.getByRole("button", {name:/재생$/}).evaluateAll(buttons => buttons.map(button => button.dataset.playVideo));
+        assert.equal(ids.length, pageNumber === 9 ? 4 : 12);
+        for (const id of ids) {
+          assert.match(id, /^[\w-]{11}$/);
+          assert.ok(!visited.has(id), id);
+          visited.add(id);
         }
         if (pageNumber < 9) {
           await choose(page.getByRole("link", { name:"다음 페이지" }), touch);
@@ -174,8 +205,8 @@ async function checkProfile(label, options, touch) {
     await page.goto(new URL("#/search?q=%EC%9D%BC%EC%B9%98%ED%95%98%EC%A7%80%EC%95%8A%EB%8A%94%EA%B2%80%EC%83%89%EC%96%B4", url).href);
     await page.getByRole("heading", { name:"일치하는 자료를 찾지 못했습니다." }).waitFor();
     assert.deepEqual(errors, []);
-    assert.ok(remoteRequests.every(request => new URL(request).hostname === "i.ytimg.com"));
-    console.log(`${label} PASS · 길잡이, 검색·용어, 17권역, 기준일, 점수 체험, 참조영상 검색·필터·페이지·직접 링크${axePath ? ", 접근성 자동 점검" : ""}`);
+    assert.ok(remoteRequests.every(request => ["i.ytimg.com", "www.youtube-nocookie.com"].includes(new URL(request).hostname)));
+    console.log(`${label} PASS · 길잡이, 검색·용어, 17권역, 기준일, 점수 체험, 참조영상 검색·필터·페이지·내장 플레이어 동작(대역)${axePath ? ", 접근성 자동 점검" : ""}`);
   } finally {
     await context.close();
   }

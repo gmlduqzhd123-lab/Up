@@ -287,14 +287,14 @@ function videoCard(video) {
   const id = e(encodeURIComponent(video.id));
   return `<li class="video-card" data-topic="${e(video.topic)}">
     <article>
-      <a class="video-link" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer">
-        <div class="video-preview" aria-hidden="true">
+      <h3><button class="video-link" type="button" aria-haspopup="dialog" data-play-video="${id}">
+        <span class="video-preview" aria-hidden="true">
           <img loading="lazy" decoding="async" referrerpolicy="no-referrer" width="320" height="180" alt="" src="https://i.ytimg.com/vi/${id}/mqdefault.jpg">
           <span class="video-play"></span>
           <span class="video-length">${e(video.duration)}</span>
-        </div>
-        <h3>${e(video.title)}<span class="sr-only"> (YouTube 새 탭)</span></h3>
-      </a>
+        </span>
+        <span class="video-title-text">${e(video.title)}<span class="sr-only"> 재생</span></span>
+      </button></h3>
       <p class="video-byline">${e(video.channel)}${video.publishedOn ? ` · <time datetime="${e(video.publishedOn)}">${e(displayDate(video.publishedOn))}</time>` : ""}<span class="sr-only"> · 재생 시간 ${e(video.duration)}</span></p>
       <p class="video-category">${e(videoTopics[video.topic])} <span aria-hidden="true">·</span> ${e(video.context)}</p>
     </article>

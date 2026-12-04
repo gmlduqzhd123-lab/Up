@@ -2,12 +2,16 @@ import { displayDate, isDate, makeRoute, makeSearchIndex, parseRoute, practiceMo
 import { glossaryPage, guidePage, home, noticePage, practiceOutput, practicePage, regionsPage, searchPage, searchTypes, sourcesPage, videosPage } from "./views.mjs";
 
 const main = document.querySelector("#main-content");
+const videoPlayer = document.querySelector("#video-player");
+const videoPlayerTitle = document.querySelector("#video-player-title");
+const videoPlayerFrame = document.querySelector("#video-player-frame");
 const homeTitle = "초등승진 대백과";
 const koreanToday = todayInKorea();
 let catalog;
 let searchIndex;
 let videoCatalog;
 let videoStatus = "idle";
+let videoTrigger;
 let selectedYears = [...practiceModes.vice.initial];
 let pendingFocus = "";
 let loading = false;
@@ -151,7 +155,34 @@ function submitVideoSearch(form, focusId) {
   navigate(makeRoute("videos", { q, topic: Object.hasOwn(videoTopics, topic) ? topic : "" }), focusId);
 }
 
+function playVideo(button) {
+  const video = videoCatalog?.videos.find(item => item.id === button.dataset.playVideo);
+  if (!video) return;
+
+  const url = new URL(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}`);
+  url.search = new URLSearchParams({ autoplay: "1", playsinline: "1", rel: "0" });
+  const frame = document.createElement("iframe");
+  frame.title = `${video.title} · YouTube 플레이어`;
+  frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = "strict-origin-when-cross-origin";
+  frame.src = url.href;
+
+  videoPlayerTitle.textContent = video.title;
+  videoTrigger = button;
+  videoPlayer.showModal();
+  videoPlayerFrame.replaceChildren(frame);
+}
+
+videoPlayer.addEventListener("close", () => {
+  if (videoPlayer.open) return;
+  videoPlayerFrame.replaceChildren();
+  if (videoTrigger?.isConnected) videoTrigger.focus({ preventScroll: true });
+  videoTrigger = undefined;
+});
+
 window.addEventListener("hashchange", () => {
+  if (videoPlayer.open) videoPlayer.close();
   const focusId = pendingFocus;
   pendingFocus = "";
   render({ focus: true, focusId });
@@ -196,7 +227,9 @@ main.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button) return;
   const action = button.dataset.action;
-  if (action === "retry") {
+  if (button.hasAttribute("data-play-video")) {
+    playVideo(button);
+  } else if (action === "retry") {
     init();
   } else if (action === "retry-videos") {
     loadVideos();
