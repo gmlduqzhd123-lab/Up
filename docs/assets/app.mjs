@@ -1,5 +1,5 @@
 import { displayDate, isDate, makeRoute, makeSearchIndex, parseRoute, practiceModes, todayInKorea, videoTopics } from "./model.mjs";
-import { glossaryPage, guidePage, home, noticePage, practiceOutput, practicePage, regionsPage, searchPage, searchTypes, sourcesPage, videosPage } from "./views.mjs";
+import { glossaryPage, guidePage, home, noticePage, practiceOutput, practicePage, professionalPage, regionsPage, searchPage, searchTypes, sourcesPage, videosPage } from "./views.mjs";
 
 const main = document.querySelector("#main-content");
 const videoPlayer = document.querySelector("#video-player");
@@ -43,12 +43,13 @@ async function init() {
   loading = true;
   main.setAttribute("aria-busy", "true");
   try {
-    const [sourceData, guides, regions, rules] = await Promise.all(
-      ["sources", "guides", "regions", "rules"].map(readJson),
+    const [sourceData, guides, regions, rules, professional] = await Promise.all(
+      ["sources", "guides", "regions", "rules", "professional"].map(readJson),
     );
-    const sourceById = new Map(sourceData.sources.map(entry => [entry.id, entry]));
+    const sources = [...sourceData.sources, ...professional.professionalSources];
+    const sourceById = new Map(sources.map(entry => [entry.id, entry]));
     const regionById = new Map(regions.regions.map(entry => [entry.id, entry]));
-    catalog = { ...sourceData, ...guides, ...regions, ...rules, sourceById, regionById };
+    catalog = { ...sourceData, ...guides, ...regions, ...rules, ...professional, sources, sourceById, regionById };
     searchIndex = makeSearchIndex(catalog, koreanToday);
 
     document.querySelector("#review-date").textContent = `자료 확인 ${displayDate(catalog.reviewedOn)}`;
@@ -95,6 +96,11 @@ function contentFor(segments, params) {
     case "practice": {
       const mode = id ?? "vice";
       if (Object.hasOwn(practiceModes, mode)) return practicePage(catalog, mode, mode === "vice" ? selectedYears : practiceModes[mode].initial);
+      break;
+    }
+    case "professional": {
+      const guide = id ? catalog.professionalGuides.find(item => item.id === id) : catalog.professionalGuides[0];
+      if (guide) return professionalPage(catalog, guide, params.get("region"));
       break;
     }
     case "videos": if (!id) return videosPage(videoCatalog, videoStatus, params); break;

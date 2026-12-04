@@ -91,6 +91,11 @@ export function makeSearchIndex(catalog, today) {
   const regionById = new Map(catalog.regions.map(region => [region.id, region]));
   const items = [
     ...catalog.guides.map(guide => ({ type: "guide", title: guide.title, summary: guide.summary, aliases: [guide.label, ...guide.aliases], body: indexedText(guide.blocks), href: makeRoute(`guide/${guide.id}`) })),
+    ...catalog.professionalGuides.map(guide => ({ type: "professional", title: guide.title, summary: guide.summary, aliases: [guide.label, ...guide.aliases], body: indexedText(guide.blocks), href: makeRoute(`professional/${guide.id}`) })),
+    ...catalog.professionalRegions.map(entry => {
+      const region = regionById.get(entry.id);
+      return { type: "professional", title: `${region.name} 교육전문직 선발 자료`, summary: entry.summary, aliases: [`${region.name} 장학사`, `${region.name} 장학관`], href: makeRoute("professional/regions",{region:region.id}) };
+    }),
     ...catalog.glossary.map(term => ({ type: "term", title: term.term, summary: term.summary, aliases: term.aliases, href: makeRoute(`glossary/${term.id}`) })),
     ...catalog.regions.map(region => ({ type: "region", title: `${region.name} 지역 기준`, summary: region.summary, aliases: [region.name, ...region.aliases], body: region.authority, href: makeRoute(`regions/${region.id}`) })),
     ...catalog.rules.map(rule => {

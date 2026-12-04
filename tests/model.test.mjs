@@ -3,25 +3,27 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { appliesOn, dayBefore, isDate, makeSearchIndex, parseRoute, practiceModes, practiceResult, search, todayInKorea, videoResults, videoTopics } from "../docs/assets/model.mjs";
 
-const documents = await Promise.all(["sources", "guides", "regions", "rules", "videos"].map(async name =>
+const documents = await Promise.all(["sources", "guides", "regions", "rules", "professional", "videos"].map(async name =>
   JSON.parse(await readFile(new URL(`../docs/data/${name}.json`, import.meta.url), "utf8")),
 ));
 const catalog = Object.assign({}, ...documents);
-const sourceIds = new Set(catalog.sources.map(source => source.id));
+const allSources = [...catalog.sources, ...catalog.professionalSources];
+const sourceIds = new Set(allSources.map(source => source.id));
 
 test("공식 자료, 길잡이, 권역과 규정의 참조가 연결된다", () => {
   assert.equal(catalog.regions.length, 17);
   assert.deepEqual(catalog.regions.filter(region => region.coverage === "detailed").map(region => region.id).sort(), ["gwangju", "jeonnam"]);
-  for (const rows of [catalog.sources, catalog.guides, catalog.glossary, catalog.regions, catalog.rules]) {
+  for (const rows of [allSources, catalog.guides, catalog.glossary, catalog.regions, catalog.rules, catalog.professionalGuides, catalog.professionalRegions]) {
     assert.equal(new Set(rows.map(row => row.id)).size, rows.length);
   }
-  for (const source of catalog.sources) {
+  for (const source of allSources) {
     assert.equal(new URL(source.url).protocol, "https:");
     assert.ok(source.title && source.agency && source.locator);
     assert.ok(isDate(source.reviewedOn));
     if (source.publishedOn) assert.ok(isDate(source.publishedOn));
   }
-  for (const row of [...catalog.regions, ...catalog.guides.flatMap(guide => guide.blocks), ...catalog.glossary, ...catalog.rules]) {
+  for (const row of [...catalog.regions, ...catalog.guides.flatMap(guide => guide.blocks), ...catalog.glossary, ...catalog.rules,
+    ...catalog.professionalRegions, ...catalog.professionalGuides.flatMap(guide => guide.blocks)]) {
     const ids = row.sourceIds ?? row.sources;
     assert.ok(ids.length > 0);
     for (const id of ids) assert.ok(sourceIds.has(id), id);
@@ -39,6 +41,16 @@ test("공식 자료, 길잡이, 권역과 규정의 참조가 연결된다", () 
       assert.ok((rule.until && rule.until <= other.from) || (other.until && other.until <= rule.from), [rule.id, other.id].join(" / "));
     }
   }
+});
+
+test("교육전문직 자료가 17개 권역과 공식 출처에 연결되고 검색에서 열린다", () => {
+  assert.ok(isDate(catalog.professionalReviewedOn));
+  assert.equal(catalog.professionalGuides.length, 7);
+  assert.deepEqual(catalog.professionalRegions.map(entry => entry.id).sort(), catalog.regions.map(entry => entry.id).sort());
+  assert.ok(catalog.professionalRegions.every(entry => ["notice","criteria","result","directory"].includes(entry.status)));
+  const index = makeSearchIndex(catalog, catalog.professionalReviewedOn);
+  assert.equal(search(index, "광주 장학사", "professional")[0].href, "#/professional/regions?region=gwangju");
+  assert.ok(search(index, "장학관 자격", "professional").some(item => item.href === "#/professional/qualifications"));
 });
 
 test("전남 연구학교와 농어촌 상한의 판본 경계가 정확하다", () => {

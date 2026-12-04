@@ -6,7 +6,7 @@ const route = (path, params) => e(makeRoute(path, params));
 const icon = type => `<span class="ui-icon" data-icon="${type}" aria-hidden="true"></span>`;
 const source = entry => `<a href="${e(entry.url)}" target="_blank" rel="noopener noreferrer">${e(entry.title)}<span class="sr-only"> (새 탭)</span></a>`;
 
-export const searchTypes = { all: "전체", guide: "길잡이", term: "용어", region: "지역", rule: "지역 상세 기준" };
+export const searchTypes = { all: "전체", guide: "길잡이", term: "용어", region: "지역", rule: "지역 상세 기준", professional: "교육전문직" };
 
 function sourceLinks(sourceIds, catalog) {
   return `<div class="source-links" aria-label="관련 공식 근거">
@@ -103,7 +103,57 @@ export function guidePage(catalog, guide) {
       </nav>
       <div class="stack">
         <a class="standalone-link" href="#/practice">점수 체험하기</a>
+        ${guide.id === "paths" ? '<a class="standalone-link" href="#/professional">장학사·장학관 전직 길잡이</a>' : ""}
         ${guide.blocks.map(block => guideBlock(block, catalog)).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+
+const professionalMaterial = {
+  notice: "선발 공고",
+  criteria: "인사·전형 기준",
+  result: "전형 결과",
+  directory: "공식 게시처",
+};
+
+function professionalDirectory(catalog, regionId) {
+  const selected = catalog.professionalRegions.find(entry => entry.id === regionId);
+  const detail = selected ? `<section class="panel stack" aria-labelledby="professional-region-title">
+    <h2 class="section-heading" id="professional-region-title">${e(catalog.regionById.get(selected.id).name)} 교육전문직 선발 자료</h2>
+    <p>${e(selected.summary)}</p>
+    ${selected.sourceIds.map(id => {
+      const entry = catalog.sourceById.get(id);
+      return `<div class="official-row"><div><div class="official-title">${e(entry.title)}</div><p class="compact">${e(entry.agency)} · ${e(entry.locator)}${entry.publishedOn ? ` · 게시 ${e(displayDate(entry.publishedOn))}` : ""}</p></div>
+        <a class="official-link" href="${e(entry.url)}" target="_blank" rel="noopener noreferrer">공식 자료 열기<span class="sr-only"> · ${e(entry.title)} (새 탭)</span></a></div>`;
+    }).join("")}
+  </section>` : "";
+  return `${detail}<section class="stack" aria-labelledby="professional-region-picker">
+    <div class="split-heading"><h2 class="section-heading" id="professional-region-picker">권역 선택</h2><p class="compact">${catalog.professionalRegions.length}개 권역</p></div>
+    <nav class="region-grid" aria-label="교육전문직 권역 선택">
+      ${catalog.professionalRegions.map(entry => `<a class="region-card" href="${route("professional/regions",{region:entry.id})}"${entry.id === regionId ? ' aria-current="page"' : ""}>
+        <strong>${e(catalog.regionById.get(entry.id).name)}</strong><span class="status ${entry.status === "notice" ? "" : "outline"}">${e(professionalMaterial[entry.status])}</span>
+      </a>`).join("")}
+    </nav>
+  </section>`;
+}
+
+export function professionalPage(catalog, guide, regionId) {
+  return `<div class="shell subpage">
+    ${heading(guide.title, guide.summary, guide === catalog.professionalGuides[0] ? {label:"홈",href:"#/"} : {label:"교육전문직",href:"#/professional"})}
+    <div class="guide-layout">
+      <nav class="guide-nav" aria-label="교육전문직 안내 주제">
+        ${catalog.professionalGuides.map((entry, index) => `<a href="${index ? route(`professional/${entry.id}`) : "#/professional"}"${entry.id === guide.id ? ' aria-current="page"' : ""}>${e(entry.label)}</a>`).join("")}
+      </nav>
+      <div class="stack">
+        ${guide.id === "regions" ? professionalDirectory(catalog, regionId) : ""}
+        ${guide.blocks.map(block => guideBlock(block, catalog)).join("")}
+        ${guide === catalog.professionalGuides[0] ? `<div class="actions">
+          <a class="button primary" href="#/professional/qualifications">법정 자격 확인</a>
+          <a class="button" href="#/professional/regions">지역별 전형 찾기</a>
+          <a class="button" href="${route("videos",{topic:"leadership",q:"교육전문직"})}">관련 영상 보기</a>
+        </div>` : ""}
+        <p class="compact">교육전문직 자료 확인 ${e(displayDate(catalog.professionalReviewedOn))}</p>
       </div>
     </div>
   </div>`;

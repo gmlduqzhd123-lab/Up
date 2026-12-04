@@ -113,6 +113,27 @@ async function checkProfile(label, options, touch) {
     assert.deepEqual(remoteRequests, []);
     const menu = page.getByRole("navigation", { name:"주 메뉴" });
     assert.equal(await menu.getByRole("link", { name:"내 학습" }).count(), 0);
+    const professionalTab = menu.getByRole("link", {name:"교육전문직",exact:true});
+    await choose(professionalTab, touch);
+    await pageIs(page, "장학사·장학관 전직 길잡이");
+    assert.equal(await professionalTab.getAttribute("aria-current"), "page");
+    await choose(page.getByRole("link", {name:"법정 자격 확인",exact:true}), touch);
+    await pageIs(page, "장학사·장학관 법정 자격");
+    const qualifications = page.getByRole("heading", {name:"장학관·교육연구관 자격",exact:true}).locator("..");
+    assert.equal(await qualifications.locator(".reference-row").count(), 6);
+    assert.match(await qualifications.textContent(), /박사학위/);
+    await choose(page.getByRole("link", {name:"지역별 자료",exact:true}), touch);
+    await pageIs(page, "교육전문직 지역별 선발 자료");
+    const professionalRegions = page.getByRole("navigation", {name:"교육전문직 권역 선택"});
+    assert.equal(await professionalRegions.getByRole("link").count(), 17);
+    await choose(professionalRegions.getByRole("link", {name:/^전남/}), touch);
+    await page.getByRole("heading", {name:"전남 교육전문직 선발 자료",exact:true}).waitFor();
+    assert.match(await page.getByRole("link", {name:/공식 자료 열기 · 2026 전남 유·초등 교육전문직원/}).getAttribute("href"), /nttSn=5177501/);
+    await page.reload();
+    await page.getByRole("heading", {name:"전남 교육전문직 선발 자료",exact:true}).waitFor();
+    await screenshot(page, `${label}-professional`);
+    await checkAxe(page, `${label} professional`);
+
     const videoTab = menu.getByRole("link", { name:"참조영상" });
     await choose(videoTab, touch);
     await pageIs(page, "참조영상");
@@ -206,7 +227,7 @@ async function checkProfile(label, options, touch) {
     await page.getByRole("heading", { name:"일치하는 자료를 찾지 못했습니다." }).waitFor();
     assert.deepEqual(errors, []);
     assert.ok(remoteRequests.every(request => ["i.ytimg.com", "www.youtube-nocookie.com"].includes(new URL(request).hostname)));
-    console.log(`${label} PASS · 길잡이, 검색·용어, 17권역, 기준일, 점수 체험, 참조영상 검색·필터·페이지·내장 플레이어 동작(대역)${axePath ? ", 접근성 자동 점검" : ""}`);
+    console.log(`${label} PASS · 기존 길잡이와 점수 체험, 교육전문직 법정 자격·17개 권역·직접 링크, 참조영상 검색·필터·페이지·내장 플레이어 동작(대역)${axePath ? ", 접근성 자동 점검" : ""}`);
   } finally {
     await context.close();
   }
@@ -217,7 +238,7 @@ async function extraChecks() {
     const page = await browser.newPage({viewport:{width,height:900},hasTouch:width < 800,isMobile:width < 800});
     for (const [path, title] of [
       ["", /처음부터 차근차근/], ["#/guide", "교사에서 교감까지"], ["#/regions/jeonnam?asOf=2027-03-01", "전남 지역 기준"],
-      ["#/practice", "점수 구조 체험"], ["#/videos", "참조영상"],
+      ["#/practice", "점수 구조 체험"], ["#/professional", "장학사·장학관 전직 길잡이"], ["#/videos", "참조영상"],
     ]) {
       await page.goto(new URL(path, url).href);
       await pageIs(page, title);
