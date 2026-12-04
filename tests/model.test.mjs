@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { appliesOn, dayBefore, isDate, makeSearchIndex, parseLearning, parseRoute, practiceModes, practiceResult, search, todayInKorea } from "../docs/assets/model.mjs";
+import { appliesOn, dayBefore, isDate, makeSearchIndex, parseRoute, practiceModes, practiceResult, search, todayInKorea, videoResults, videoTopics } from "../docs/assets/model.mjs";
 
-const documents = await Promise.all(["sources", "guides", "regions", "rules"].map(async name =>
+const documents = await Promise.all(["sources", "guides", "regions", "rules", "videos"].map(async name =>
   JSON.parse(await readFile(new URL(`../docs/data/${name}.json`, import.meta.url), "utf8")),
 ));
 const catalog = Object.assign({}, ...documents);
@@ -12,7 +12,7 @@ const sourceIds = new Set(catalog.sources.map(source => source.id));
 test("공식 자료, 길잡이, 권역과 규정의 참조가 연결된다", () => {
   assert.equal(catalog.regions.length, 17);
   assert.deepEqual(catalog.regions.filter(region => region.coverage === "detailed").map(region => region.id).sort(), ["gwangju", "jeonnam"]);
-  for (const rows of [catalog.sources, catalog.guides, catalog.glossary, catalog.regions, catalog.rules, catalog.checklist]) {
+  for (const rows of [catalog.sources, catalog.guides, catalog.glossary, catalog.regions, catalog.rules]) {
     assert.equal(new Set(rows.map(row => row.id)).size, rows.length);
   }
   for (const source of catalog.sources) {
@@ -85,10 +85,24 @@ test("약칭, 띄어쓰기, 권역 필터와 판본 링크를 검색한다", () 
   assert.deepEqual(search(index, "일치하지않는단어"), []);
 });
 
-test("학습 데이터에서 사라진 항목과 중복 값은 복원하지 않는다", () => {
-  const state = parseLearning(
-    '{"checked":["stages","stages","old"],"bookmarks":["guide/start","unknown"]}',
-    new Set(["stages"]), new Set(["guide/start"]),
-  );
-  assert.deepEqual(state, { checked:["stages"], bookmarks:["guide/start"] });
+test("참조영상 100개가 중복 없이 주제에 연결되고 검색과 페이지 이동이 맞는다", () => {
+  assert.equal(catalog.videos.length, 100);
+  assert.equal(new Set(catalog.videos.map(video => video.id)).size, 100);
+  assert.ok(isDate(catalog.checkedOn));
+  for (const video of catalog.videos) {
+    assert.match(video.id, /^[A-Za-z0-9_-]{11}$/);
+    assert.ok(video.title && video.channel && video.context, video.id);
+    assert.match(video.duration, /^\d{1,2}:\d{2}(:\d{2})?$/);
+    if (video.publishedOn) assert.ok(isDate(video.publishedOn), video.id);
+    assert.ok(Object.hasOwn(videoTopics, video.topic), video.id);
+  }
+  for (const topic of Object.keys(videoTopics)) {
+    assert.ok(videoResults(catalog.videos, "", topic, 1).count > 0, topic);
+  }
+  assert.equal(videoResults(catalog.videos, "", "", 1).items.length, 12);
+  const last = videoResults(catalog.videos, "", "", 1000);
+  assert.equal(last.page, 9);
+  assert.deepEqual(last.items, catalog.videos.slice(96));
+  assert.ok(videoResults(catalog.videos, "교감 자격연수", "leadership", 1).count > 0);
+  assert.equal(videoResults(catalog.videos, "일치하지않는검색어", "", 1).count, 0);
 });

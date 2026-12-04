@@ -58,8 +58,7 @@ async function checkProfile(label, options, touch) {
     await pageIs(page, "교사에서 교감까지");
     assert.equal(await page.locator(".timeline-step").count(), 4);
     await page.getByRole("heading", { name:"승진후보자명부 등재" }).waitFor();
-    await choose(page.getByRole("button", { name:"즐겨찾기 추가" }), touch);
-    await page.getByRole("button", { name:"즐겨찾기 제거" }).waitFor();
+    assert.equal(await page.getByRole("button", { name:/즐겨찾기/ }).count(), 0);
 
     await choose(page.getByRole("link", { name:"자료 검색", exact:true }), touch);
     await pageIs(page, "자료 검색");
@@ -111,26 +110,72 @@ async function checkProfile(label, options, touch) {
     await page.getByRole("heading", {name:"교장 기본점 185점"}).waitFor();
     assert.equal(await page.locator("#example-total").textContent(), "182.350");
 
-    await choose(page.getByRole("navigation", { name:"주 메뉴" }).getByRole("link", { name:"내 학습" }), touch);
-    await pageIs(page, "내 학습");
-    await page.getByRole("link", { name:"교사에서 교감까지", exact:true }).waitFor();
-    const checklist = page.getByRole("checkbox", { name:"내 지역의 공식 인사자료를 찾았어요." });
-    await choose(checklist, touch);
-    assert.equal(await page.locator("#learning-count").textContent(), "1 / 5");
+    assert.deepEqual(remoteRequests, []);
+    const menu = page.getByRole("navigation", { name:"주 메뉴" });
+    assert.equal(await menu.getByRole("link", { name:"내 학습" }).count(), 0);
+    const videoTab = menu.getByRole("link", { name:"참조영상" });
+    await choose(videoTab, touch);
+    await pageIs(page, "참조영상");
+    await page.getByRole("heading", { name:"영상 목록" }).waitFor();
+    assert.equal(await videoTab.getAttribute("aria-current"), "page");
+    const count = page.locator("#video-count");
+    const cards = page.locator(".video-card");
+    assert.equal(await count.textContent(), "100개");
+    assert.equal(await cards.count(), 12);
+    const first = cards.first().getByRole("link");
+    assert.equal(await first.getAttribute("target"), "_blank");
+    const firstUrl = await first.getAttribute("href");
+    assert.match(firstUrl, /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
+    await screenshot(page, `${label}-videos`);
+    await checkAxe(page, `${label} videos`);
+    await choose(page.getByRole("link", { name:"다음 페이지" }), touch);
+    await page.getByText("2 / 9쪽", { exact:true }).waitFor();
+    assert.notEqual(await first.getAttribute("href"), firstUrl);
+    if (!touch) {
+      await choose(page.getByRole("link", { name:"이전 페이지" }), touch);
+      const visited = new Set();
+      for (let pageNumber = 1; pageNumber <= 9; pageNumber++) {
+        await page.getByText(`${pageNumber} / 9쪽`, { exact:true }).waitFor();
+        const urls = await cards.getByRole("link").evaluateAll(links => links.map(link => link.href));
+        assert.equal(urls.length, pageNumber === 9 ? 4 : 12);
+        for (const videoUrl of urls) {
+          assert.match(videoUrl, /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
+          assert.ok(!visited.has(videoUrl), videoUrl);
+          visited.add(videoUrl);
+        }
+        if (pageNumber < 9) {
+          await choose(page.getByRole("link", { name:"다음 페이지" }), touch);
+        }
+      }
+      assert.equal(visited.size, 100);
+    }
+    await page.getByLabel("영상 주제").selectOption("research");
+    await page.locator('.video-card[data-topic="research"]').first().waitFor();
+    assert.ok((await cards.evaluateAll(rows => rows.map(row => row.dataset.topic))).every(topic => topic === "research"));
+    assert.ok(await cards.count() > 0);
+    await page.getByRole("searchbox", { name:"영상 검색" }).fill("교육자료전");
+    await choose(page.getByRole("button", { name:"검색", exact:true }), touch);
+    await page.waitForURL(current => new URLSearchParams(current.hash.split("?")[1]).get("q") === "교육자료전");
+    await page.locator(".video-card").first().filter({hasText:"교육자료전"}).waitFor();
+    assert.ok((await cards.allTextContents()).every(value => value.includes("교육자료전")));
     await page.reload();
-    await pageIs(page, "내 학습");
-    assert.ok(await checklist.isChecked());
-    await page.getByRole("link", { name:"교사에서 교감까지", exact:true }).waitFor();
-    page.once("dialog", dialog => dialog.accept());
-    await choose(page.getByRole("button", { name:"학습 상태 초기화" }), touch);
-    assert.equal(await page.locator("#learning-count").textContent(), "0 / 5");
-    assert.equal(await checklist.isChecked(), false);
+    await page.getByRole("heading", { name:"영상 목록" }).waitFor();
+    assert.ok(await cards.count() > 0);
+    assert.equal(await page.getByRole("searchbox", { name:"영상 검색" }).inputValue(), "교육자료전");
+    assert.equal(await page.getByLabel("영상 주제").inputValue(), "research");
+    await page.getByRole("searchbox", { name:"영상 검색" }).fill("일치하지않는영상단어");
+    await choose(page.getByRole("button", { name:"검색", exact:true }), touch);
+    await page.getByText("조건에 맞는 영상이 없습니다.").waitFor();
+    assert.equal(await count.textContent(), "0개");
+    await choose(page.getByRole("link", { name:"모든 영상 보기" }), touch);
+    await page.getByText("100개", { exact:true }).waitFor();
+    assert.equal(await count.textContent(), "100개");
 
     await page.goto(new URL("#/search?q=%EC%9D%BC%EC%B9%98%ED%95%98%EC%A7%80%EC%95%8A%EB%8A%94%EA%B2%80%EC%83%89%EC%96%B4", url).href);
     await page.getByRole("heading", { name:"일치하는 자료를 찾지 못했습니다." }).waitFor();
     assert.deepEqual(errors, []);
-    assert.deepEqual(remoteRequests, []);
-    console.log(`${label} PASS · 길잡이, 검색·용어, 17권역, 기준일, 체험, 학습 저장, 직접 링크${axePath ? ", 접근성 자동 점검" : ""}`);
+    assert.ok(remoteRequests.every(request => new URL(request).hostname === "i.ytimg.com"));
+    console.log(`${label} PASS · 길잡이, 검색·용어, 17권역, 기준일, 점수 체험, 참조영상 검색·필터·페이지·직접 링크${axePath ? ", 접근성 자동 점검" : ""}`);
   } finally {
     await context.close();
   }
@@ -141,11 +186,13 @@ async function extraChecks() {
     const page = await browser.newPage({viewport:{width,height:900},hasTouch:width < 800,isMobile:width < 800});
     for (const [path, title] of [
       ["", /처음부터 차근차근/], ["#/guide", "교사에서 교감까지"], ["#/regions/jeonnam?asOf=2027-03-01", "전남 지역 기준"],
-      ["#/practice", "점수 구조 체험"], ["#/learning", "내 학습"],
+      ["#/practice", "점수 구조 체험"], ["#/videos", "참조영상"],
     ]) {
       await page.goto(new URL(path, url).href);
       await pageIs(page, title);
     }
+    await page.getByRole("heading", { name:"영상 목록" }).waitFor();
+    await pageIs(page, "참조영상");
     await page.close();
   }
 
@@ -173,19 +220,26 @@ async function extraChecks() {
   await pageIs(failedData, /처음부터 차근차근/);
   await failedData.close();
 
-  const limitedStorage = await browser.newPage();
-  await limitedStorage.addInitScript(() => {
-    Object.defineProperty(window, "localStorage", { get() { throw new DOMException("Test fixture", "SecurityError"); } });
+  const videosFailure = await browser.newPage();
+  await videosFailure.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", { get() { window.legacyStorageAccessed = true; throw new Error("Unexpected learning storage"); } });
   });
-  await limitedStorage.goto(new URL("#/learning", url).href);
-  await pageIs(limitedStorage, "내 학습");
-  await limitedStorage.locator("#storage-feedback").waitFor();
-  await limitedStorage.getByRole("checkbox").first().check();
-  assert.equal(await limitedStorage.locator("#learning-count").textContent(), "1 / 5");
-  await limitedStorage.getByRole("link", { name:"자료 검색", exact:true }).click();
-  await pageIs(limitedStorage, "자료 검색");
-  await limitedStorage.close();
-  console.log("추가 PASS · 320/768/1024px, 키보드, 데이터 로딩 실패 복구, 저장 차단");
+  const videoPattern = "**/data/videos.json";
+  await videosFailure.route(videoPattern, route => route.fulfill({status:503, body:"fixture"}));
+  await videosFailure.goto(new URL("#/learning", url).href);
+  await pageIs(videosFailure, "참조영상");
+  assert.equal(new URL(videosFailure.url()).hash, "#/videos");
+  await videosFailure.getByText("영상 목록을 불러오지 못했습니다.").waitFor();
+  await videosFailure.getByRole("link", { name:"자료 검색", exact:true }).click();
+  await pageIs(videosFailure, "자료 검색");
+  await videosFailure.getByRole("link", { name:"참조영상", exact:true }).click();
+  await videosFailure.unroute(videoPattern);
+  await videosFailure.getByRole("button", { name:"영상 목록 다시 불러오기" }).click();
+  await videosFailure.getByRole("heading", { name:"영상 목록" }).waitFor();
+  assert.equal(await videosFailure.locator("#video-count").textContent(), "100개");
+  assert.ok(await videosFailure.evaluate(() => !window.legacyStorageAccessed));
+  await videosFailure.close();
+  console.log("추가 PASS · 320/768/1024px, 키보드, 목록 오류 복구, 이전 링크 이동과 학습 저장 미사용");
 }
 
 try {

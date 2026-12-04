@@ -1,4 +1,9 @@
-export const learningKey = "elementary-promotion-encyclopedia:v1";
+export const videoTopics = {
+  promotion: "승진·평정",
+  leadership: "자격연수·관리직",
+  research: "연구실적·연구학교",
+  records: "가산점·인사 실무",
+};
 
 export const practiceModes = {
   vice: {
@@ -118,8 +123,16 @@ export function search(index, query, type = "all") {
     .map(row => row.item);
 }
 
-export function parseLearning(raw, validChecklist, validBookmarks) {
-  const saved = raw ? JSON.parse(raw) : {};
-  const known = (items, valid) => Array.isArray(items) ? [...new Set(items.filter(id => valid.has(id)))] : [];
-  return { checked: known(saved?.checked, validChecklist), bookmarks: known(saved?.bookmarks, validBookmarks) };
+export function videoResults(videos, query, topic, requestedPage) {
+  const words = query.trim().split(/\s+/u).map(normalizeSearch).filter(Boolean);
+  const filtered = videos.filter(video => {
+    if (topic && video.topic !== topic) return false;
+    const text = normalizeSearch([video.title, video.channel, video.context, videoTopics[video.topic]].join(" "));
+    return words.every(word => text.includes(word));
+  });
+  const pageSize = 12;
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const page = Math.min(pages, Math.max(1, requestedPage || 1));
+  const start = (page - 1) * pageSize;
+  return { items: filtered.slice(start, start + pageSize), count: filtered.length, page, pages };
 }

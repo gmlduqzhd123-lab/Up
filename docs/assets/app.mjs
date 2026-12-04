@@ -1,15 +1,13 @@
-import { displayDate, isDate, learningKey, makeRoute, makeSearchIndex, parseLearning, parseRoute, practiceModes, todayInKorea } from "./model.mjs";
-import { glossaryPage, guidePage, home, learningPage, noticePage, practiceOutput, practicePage, regionsPage, searchPage, searchTypes, sourcesPage } from "./views.mjs";
+import { displayDate, isDate, makeRoute, makeSearchIndex, parseRoute, practiceModes, todayInKorea, videoTopics } from "./model.mjs";
+import { glossaryPage, guidePage, home, noticePage, practiceOutput, practicePage, regionsPage, searchPage, searchTypes, sourcesPage, videosPage } from "./views.mjs";
 
 const main = document.querySelector("#main-content");
 const homeTitle = "초등승진 대백과";
 const koreanToday = todayInKorea();
 let catalog;
 let searchIndex;
-let bookmarkById;
-let validChecklist;
-let learning = { checked: [], bookmarks: [] };
-let storageAvailable = true;
+let videoCatalog;
+let videoStatus = "idle";
 let selectedYears = [...practiceModes.vice.initial];
 let pendingFocus = "";
 let loading = false;
@@ -20,29 +18,20 @@ async function readJson(name) {
   return response.json();
 }
 
-function restoreLearning() {
-  const bookmarkIds = new Set(bookmarkById.keys());
+async function loadVideos() {
+  videoStatus = "loading";
   try {
-    const raw = window.localStorage.getItem(learningKey);
-    try {
-      learning = parseLearning(raw, validChecklist, bookmarkIds);
-    } catch {
-      learning = { checked: [], bookmarks: [] };
-    }
+    const data = await readJson("videos");
+    if (!Array.isArray(data.videos) || !isDate(data.checkedOn)) throw new Error("Invalid video catalog");
+    videoCatalog = data;
+    videoStatus = "ready";
   } catch {
-    storageAvailable = false;
+    videoStatus = "error";
   }
-}
-
-function saveLearning() {
-  try {
-    window.localStorage.setItem(learningKey, JSON.stringify(learning));
-    storageAvailable = true;
-  } catch {
-    storageAvailable = false;
+  const { segments } = parseRoute(window.location.hash);
+  if (segments.length === 1 && segments[0] === "videos") {
+    render({ focus: main.contains(document.activeElement) });
   }
-  const feedback = document.querySelector("#storage-feedback");
-  if (feedback) feedback.hidden = storageAvailable;
 }
 
 async function init() {
@@ -58,12 +47,6 @@ async function init() {
     catalog = { ...sourceData, ...guides, ...regions, ...rules, sourceById, regionById };
     searchIndex = makeSearchIndex(catalog, koreanToday);
 
-    bookmarkById = new Map([
-      ...catalog.guides.map(guide => [`guide/${guide.id}`, { title: guide.title, href: makeRoute(`guide/${guide.id}`) }]),
-      ...catalog.regions.map(region => [`region/${region.id}`, { title: `${region.name} 지역 기준`, href: makeRoute(`regions/${region.id}`) }]),
-    ]);
-    validChecklist = new Set(catalog.checklist.map(item => item.id));
-    restoreLearning();
     document.querySelector("#review-date").textContent = `자료 확인 ${displayDate(catalog.reviewedOn)}`;
     render();
   } catch (error) {
@@ -85,13 +68,13 @@ function contentFor(segments, params) {
   switch (section) {
     case "guide": {
       const guide = id ? catalog.guides.find(item => item.id === id) : catalog.guides[0];
-      if (guide) return guidePage(catalog, guide, learning.bookmarks);
+      if (guide) return guidePage(catalog, guide);
       break;
     }
     case "regions": {
       const region = catalog.regionById.get(id);
       const date = params.get("asOf");
-      if (!id || region) return regionsPage(catalog, region, isDate(date) ? date : "", koreanToday, learning.bookmarks);
+      if (!id || region) return regionsPage(catalog, region, isDate(date) ? date : "", koreanToday);
       break;
     }
     case "search": {
@@ -110,7 +93,7 @@ function contentFor(segments, params) {
       if (Object.hasOwn(practiceModes, mode)) return practicePage(catalog, mode, mode === "vice" ? selectedYears : practiceModes[mode].initial);
       break;
     }
-    case "learning": if (!id) return learningPage(catalog, learning, bookmarkById, storageAvailable); break;
+    case "videos": if (!id) return videosPage(videoCatalog, videoStatus, params); break;
     case "sources": if (!id) return sourcesPage(catalog); break;
   }
   return noticePage("해당 화면을 찾을 수 없습니다", "홈으로 돌아가 승진 길잡이와 지역 기준을 다시 찾아보세요.");
@@ -118,7 +101,9 @@ function contentFor(segments, params) {
 
 function render({ focus = false, focusId = "" } = {}) {
   if (!catalog) return;
+  if (window.location.hash === "#/learning") window.history.replaceState(null, "", makeRoute("videos"));
   const { segments, params } = parseRoute(window.location.hash);
+  if (segments.length === 1 && segments[0] === "videos" && videoStatus === "idle") loadVideos();
   const section = segments[0] === "glossary" ? "guide" : segments[0];
   for (const link of document.querySelectorAll("[data-nav]")) {
     if (link.dataset.nav === section) link.setAttribute("aria-current", "page");
@@ -159,6 +144,13 @@ function submitSearch(form, focusId = "") {
   navigate(makeRoute("search", { q, type: Object.hasOwn(searchTypes, type) && type !== "all" ? type : "" }), focusId);
 }
 
+function submitVideoSearch(form, focusId) {
+  const values = new FormData(form);
+  const q = String(values.get("q") ?? "").trim().slice(0, 80);
+  const topic = values.get("topic");
+  navigate(makeRoute("videos", { q, topic: Object.hasOwn(videoTopics, topic) ? topic : "" }), focusId);
+}
+
 window.addEventListener("hashchange", () => {
   const focusId = pendingFocus;
   pendingFocus = "";
@@ -176,6 +168,9 @@ main.addEventListener("submit", event => {
   if (form.dataset.form === "search") {
     event.preventDefault();
     submitSearch(form);
+  } else if (form.dataset.form === "videos") {
+    event.preventDefault();
+    submitVideoSearch(form, "video-results-title");
   } else if (form.dataset.form === "region") {
     event.preventDefault();
     const values = new FormData(form);
@@ -189,16 +184,11 @@ main.addEventListener("change", event => {
   const control = event.target;
   if (control.hasAttribute("data-search-filter")) {
     submitSearch(control.form, "search-type");
+  } else if (control.hasAttribute("data-video-filter")) {
+    submitVideoSearch(control.form, "video-topic");
   } else if (control.hasAttribute("data-practice-index")) {
     selectedYears = Array.from(main.querySelectorAll("[data-practice-index]:checked"), input => Number(input.dataset.practiceIndex));
     document.querySelector("#practice-output").innerHTML = practiceOutput("vice", selectedYears);
-  } else if (control.hasAttribute("data-checklist") && validChecklist.has(control.dataset.checklist)) {
-    const id = control.dataset.checklist;
-    learning.checked = control.checked ? [...new Set([...learning.checked, id])] : learning.checked.filter(value => value !== id);
-    saveLearning();
-    document.querySelector("#learning-progress").value = learning.checked.length;
-    document.querySelector("#learning-count").textContent = `${learning.checked.length} / ${catalog.checklist.length}`;
-    document.querySelector("[data-action=learning-reset]").hidden = !learning.checked.length && !learning.bookmarks.length;
   }
 });
 
@@ -206,30 +196,17 @@ main.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button) return;
   const action = button.dataset.action;
-  const id = button.dataset.bookmark ?? button.dataset.removeBookmark;
   if (action === "retry") {
     init();
+  } else if (action === "retry-videos") {
+    loadVideos();
+    render({ focus: true });
   } else if (action === "practice-reset") {
     selectedYears = [...practiceModes.vice.initial];
     for (const control of main.querySelectorAll("[data-practice-index]")) {
       control.checked = selectedYears.includes(Number(control.dataset.practiceIndex));
     }
     document.querySelector("#practice-output").innerHTML = practiceOutput("vice", selectedYears);
-  } else if (action === "learning-reset") {
-    if (!window.confirm("이 브라우저의 학습 체크와 즐겨찾기를 초기화할까요?")) return;
-    learning = { checked: [], bookmarks: [] };
-    saveLearning();
-    render({ focus: true, focusId: "learning-checklist" });
-  } else if (bookmarkById?.has(id)) {
-    const saved = learning.bookmarks.includes(id);
-    learning.bookmarks = saved ? learning.bookmarks.filter(value => value !== id) : [...learning.bookmarks, id];
-    saveLearning();
-    if (button.hasAttribute("data-remove-bookmark")) {
-      render({ focus: true, focusId: "saved-links" });
-    } else {
-      button.setAttribute("aria-pressed", String(!saved));
-      button.textContent = saved ? "즐겨찾기 추가" : "즐겨찾기 제거";
-    }
   }
 });
 

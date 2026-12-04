@@ -1,4 +1,4 @@
-import { appliesOn, dayBefore, displayDate, makeRoute, practiceModes, practiceResult, search } from "./model.mjs";
+import { appliesOn, dayBefore, displayDate, makeRoute, practiceModes, practiceResult, search, videoResults, videoTopics } from "./model.mjs";
 
 const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const e = value => String(value ?? "").replace(/[&<>"']/g, char => escapes[char]);
@@ -20,11 +20,6 @@ function heading(title, description, parent) {
     <h1 tabindex="-1" data-page-title>${e(title)}</h1>
     <p>${e(description)}</p>
   </header>`;
-}
-
-function bookmarkButton(id, bookmarks) {
-  const saved = bookmarks.includes(id);
-  return `<button type="button" class="button" data-bookmark="${e(id)}" aria-pressed="${saved}">${saved ? "즐겨찾기 제거" : "즐겨찾기 추가"}</button>`;
 }
 
 function searchForm({query = "", type = "all", showFilters = false} = {}) {
@@ -98,7 +93,7 @@ function guideBlock(block, catalog) {
   </section>`;
 }
 
-export function guidePage(catalog, guide, bookmarks) {
+export function guidePage(catalog, guide) {
   return `<div class="shell subpage">
     ${heading(guide.title, guide.summary, {label:"홈",href:"#/"})}
     <div class="guide-layout">
@@ -107,7 +102,7 @@ export function guidePage(catalog, guide, bookmarks) {
         <a href="#/glossary">용어사전</a>
       </nav>
       <div class="stack">
-        <div class="action-row">${bookmarkButton(`guide/${guide.id}`, bookmarks)}<a class="standalone-link" href="#/practice">점수 체험하기</a></div>
+        <a class="standalone-link" href="#/practice">점수 체험하기</a>
         ${guide.blocks.map(block => guideBlock(block, catalog)).join("")}
       </div>
     </div>
@@ -133,7 +128,7 @@ function officialSources(region, catalog) {
     <h2 class="section-heading" id="regional-sources">${e(region.name)} 공식 자료</h2>
     ${region.sourceIds.map(id => {
       const entry = catalog.sourceById.get(id);
-      return `<div class="bookmark-row"><div><div class="official-title">${e(entry.title)}</div><p class="compact">${e(entry.agency)} · ${e(entry.locator)}${entry.publishedOn ? ` · 게시 ${e(displayDate(entry.publishedOn))}` : ""}</p></div>
+      return `<div class="official-row"><div><div class="official-title">${e(entry.title)}</div><p class="compact">${e(entry.agency)} · ${e(entry.locator)}${entry.publishedOn ? ` · 게시 ${e(displayDate(entry.publishedOn))}` : ""}</p></div>
         <a class="official-link" href="${e(entry.url)}" target="_blank" rel="noopener noreferrer">공식 원문 열기<span class="sr-only"> · ${e(entry.title)} (새 탭)</span></a></div>`;
     }).join("")}
   </section>`;
@@ -160,7 +155,7 @@ function ruleCard(rule, catalog, today) {
   </article>`;
 }
 
-export function regionsPage(catalog, region, asOf, today, bookmarks) {
+export function regionsPage(catalog, region, asOf, today) {
   const chosen = asOf || today;
   const detailed = region?.coverage === "detailed";
   const activeRules = detailed ? catalog.rules.filter(rule => rule.region === region.id && appliesOn(rule, chosen)) : [];
@@ -178,10 +173,7 @@ export function regionsPage(catalog, region, asOf, today, bookmarks) {
         <div class="form-field"><label for="as-of">조회 기준일</label><input id="as-of" name="asOf" type="date" required min="1900-01-01" max="2100-12-31" value="${e(chosen)}"></div>
         <button class="button primary" type="submit">이 기준 보기</button>
       </form>
-      ${detailed ? `<div class="action-row">
-        <p class="compact">조회일 <strong>${e(displayDate(chosen))}</strong> · 실제 평정에는 항목별 적용 날짜를 확인하세요.</p>
-        ${bookmarkButton(`region/${region.id}`, bookmarks)}
-      </div>
+      ${detailed ? `<p class="compact">조회일 <strong>${e(displayDate(chosen))}</strong> · 실제 평정에는 항목별 적용 날짜를 확인하세요.</p>
       ${region.id === "jeonnam" ? `<nav class="chips" aria-label="전남 변경일 예시">
         ${["2027-02-28","2027-03-01","2028-02-29","2028-03-01"].map(date => `<a class="chip" href="${route("regions/jeonnam",{asOf:date})}"${chosen === date ? ' aria-current="date"' : ""}>${e(displayDate(date))}</a>`).join("")}
       </nav>` : ""}
@@ -191,7 +183,7 @@ export function regionsPage(catalog, region, asOf, today, bookmarks) {
         ${activeRules.length ? `<div class="two-column">${activeRules.map(rule => ruleCard(rule, catalog, today)).join("")}</div>` :
           '<p class="note">이 날짜의 상세 해설을 찾을 수 없습니다. 해당 연도의 공식 자료를 아래에서 확인하세요.</p>'}
       </section>` : ""}
-      ${region ? `${!detailed ? `<div class="action-row"><p class="compact">공식 게시 자료 안내 · 배점과 시행일은 첨부 원문에서 확인하세요.</p>${bookmarkButton(`region/${region.id}`, bookmarks)}</div>` : ""}
+      ${region ? `${!detailed ? '<p class="compact">배점과 시행일은 공식 자료의 첨부 원문에서 확인하세요.</p>' : ""}
         ${officialSources(region, catalog)}` : ""}
       ${regionDirectory(catalog.regions, region, chosen)}
     </div>
@@ -291,33 +283,69 @@ export function practicePage(catalog, mode, selected) {
   </div>`;
 }
 
-export function learningPage(catalog, learning, bookmarkById, storageAvailable) {
-  const count = learning.checked.length;
+function videoCard(video) {
+  const id = e(encodeURIComponent(video.id));
+  return `<li class="video-card" data-topic="${e(video.topic)}">
+    <article>
+      <a class="video-link" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer">
+        <div class="video-preview" aria-hidden="true">
+          <img loading="lazy" decoding="async" referrerpolicy="no-referrer" width="320" height="180" alt="" src="https://i.ytimg.com/vi/${id}/mqdefault.jpg">
+          <span class="video-play"></span>
+          <span class="video-length">${e(video.duration)}</span>
+        </div>
+        <h3>${e(video.title)}<span class="sr-only"> (YouTube 새 탭)</span></h3>
+      </a>
+      <p class="video-byline">${e(video.channel)}${video.publishedOn ? ` · <time datetime="${e(video.publishedOn)}">${e(displayDate(video.publishedOn))}</time>` : ""}<span class="sr-only"> · 재생 시간 ${e(video.duration)}</span></p>
+      <p class="video-category">${e(videoTopics[video.topic])} <span aria-hidden="true">·</span> ${e(video.context)}</p>
+    </article>
+  </li>`;
+}
+
+export function videosPage(catalog, status, params) {
+  const pageHeading = heading("참조영상", "승진 제도부터 자격연수, 교원 연구대회와 가산점 실무까지 주제별로 찾아보세요.");
+  if (status !== "ready") {
+    const message = status === "error"
+      ? '<div class="panel stack"><p role="status">영상 목록을 불러오지 못했습니다.</p><button type="button" class="button" data-action="retry-videos">영상 목록 다시 불러오기</button></div>'
+      : '<p class="panel" role="status">영상 목록을 불러오는 중입니다.</p>';
+    return `<div class="shell subpage">${pageHeading}${message}</div>`;
+  }
+  const q = (params.get("q") ?? "").slice(0, 80);
+  const requestedTopic = params.get("topic");
+  const topic = Object.hasOwn(videoTopics, requestedTopic) ? requestedTopic : "";
+  const { items, count, page, pages } = videoResults(catalog.videos, q, topic, Number.parseInt(params.get("page"), 10));
+  const pageHref = number => route("videos", { q, topic, page: number > 1 ? number : "" });
   return `<div class="shell subpage">
-    ${heading("내 학습", "이해한 항목을 체크하고 자주 보는 자료를 모아 두세요. 체크와 즐겨찾기는 현재 브라우저에 저장됩니다.")}
-    <div class="two-column">
-      <section class="panel stack" aria-labelledby="learning-checklist">
-        <h2 class="section-heading" id="learning-checklist" tabindex="-1">학습 체크리스트</h2>
-        <div class="learning-progress">
-          <progress id="learning-progress" aria-label="학습 진행률" value="${count}" max="${catalog.checklist.length}"></progress>
-          <p id="learning-count" role="status">${count} / ${catalog.checklist.length}</p>
+    ${pageHeading}
+    <div class="stack">
+      <form class="panel video-filters" data-form="videos" aria-label="참조영상 검색">
+        <div class="form-field">
+          <label for="video-query">영상 검색</label>
+          <input type="search" id="video-query" name="q" maxlength="80" enterkeyhint="search" autocomplete="off" value="${e(q)}" placeholder="교감 자격연수, 교육자료전">
         </div>
-        <div class="checks">
-          ${catalog.checklist.map(item => `<div>
-            <label class="check-row"><input type="checkbox" data-checklist="${e(item.id)}"${learning.checked.includes(item.id) ? " checked" : ""}><span>${e(item.label)}</span></label>
-            <a class="standalone-link compact" href="${e(item.href)}">관련 설명 보기<span class="sr-only"> · ${e(item.label)}</span></a>
-          </div>`).join("")}
+        <div class="form-field">
+          <label for="video-topic">영상 주제</label>
+          <select id="video-topic" name="topic" data-video-filter>
+            <option value="">모든 주제</option>
+            ${Object.entries(videoTopics).map(([id, title]) => `<option value="${id}"${topic === id ? " selected" : ""}>${e(title)}</option>`).join("")}
+          </select>
         </div>
+        <button type="submit" class="button primary">검색</button>
+      </form>
+      <p class="compact video-guidance">영상은 게시 당시의 사례나 설명을 담고 있습니다. 현재 배점과 인정 요건은 <a href="#/regions">지역별 공식 기준</a>에서 확인하세요.</p>
+      <section class="stack" aria-labelledby="video-results-title">
+        <div class="split-heading">
+          <h2 class="section-heading" id="video-results-title" tabindex="-1">영상 목록</h2>
+          <p class="compact" role="status"><strong id="video-count">${count}개</strong>${q || topic ? ` / 전체 ${catalog.videos.length}개` : ""}</p>
+        </div>
+        ${items.length ? `<ul class="video-grid">${items.map(videoCard).join("")}</ul>`
+          : '<div class="panel empty"><p>조건에 맞는 영상이 없습니다.</p><a class="standalone-link" href="#/videos">모든 영상 보기</a></div>'}
+        ${pages > 1 ? `<nav class="video-pages" aria-label="영상 목록 페이지">
+          ${page > 1 ? `<a class="button" href="${pageHref(page - 1)}">이전 페이지</a>` : ""}
+          <p class="compact">${page} / ${pages}쪽</p>
+          ${page < pages ? `<a class="button" href="${pageHref(page + 1)}">다음 페이지</a>` : ""}
+        </nav>` : ""}
       </section>
-      <section class="panel stack" aria-labelledby="saved-links">
-        <h2 class="section-heading" id="saved-links" tabindex="-1">즐겨찾기</h2>
-        ${learning.bookmarks.length ? learning.bookmarks.map(id => {
-          const item = bookmarkById.get(id);
-          return `<div class="bookmark-row"><a href="${e(item.href)}">${e(item.title)}</a><button type="button" class="button" data-remove-bookmark="${e(id)}" aria-label="${e(item.title)} 즐겨찾기 제거">제거</button></div>`;
-        }).join("") : '<p class="detail-text">길잡이나 지역 기준 화면에서 즐겨찾기를 추가할 수 있어요.</p>'}
-        <p id="storage-feedback" class="note" role="status"${storageAvailable ? " hidden" : ""}>이 브라우저에서는 학습 상태를 저장할 수 없습니다. 지금 열려 있는 탭에서 체크 상태를 확인할 수 있어요.</p>
-        <button type="button" class="button" data-action="learning-reset"${count || learning.bookmarks.length ? "" : " hidden"}>학습 상태 초기화</button>
-      </section>
+      <p class="compact">YouTube 공개 링크 확인 ${e(displayDate(catalog.checkedOn))}</p>
     </div>
   </div>`;
 }

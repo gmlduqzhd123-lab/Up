@@ -517,32 +517,5 @@
         "appointment"
       ]
     }
-  ],
-  "checklist": [
-    {
-      "id": "stages",
-      "label": "자격연수 선발과 실제 임용의 차이를 설명할 수 있어요.",
-      "href": "#/guide/start"
-    },
-    {
-      "id": "my-region",
-      "label": "내 지역의 공식 인사자료를 찾았어요.",
-      "href": "#/regions"
-    },
-    {
-      "id": "two-points",
-      "label": "공통가산점과 지역별 선택가산점의 차이를 확인했어요.",
-      "href": "#/guide/bonus"
-    },
-    {
-      "id": "practice",
-      "label": "가상의 근무성적을 골라 계산 결과를 확인했어요.",
-      "href": "#/practice"
-    },
-    {
-      "id": "dates",
-      "label": "공고일과 시행일이 다른 경우 어느 날짜를 볼지 알아봤어요.",
-      "href": "#/regions/jeonnam?asOf=2027-03-01"
-    }
   ]
 }
