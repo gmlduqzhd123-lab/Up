@@ -87,6 +87,11 @@ function indexedText(value) {
   return "";
 }
 
+const professionalRoleGuides = new Map([
+  ["장학사", ["#/professional/application", "#/professional/qualifications"]],
+  ["장학관", ["#/professional/supervisor", "#/professional/qualifications"]],
+]);
+
 export function makeSearchIndex(catalog, today) {
   const regionById = new Map(catalog.regions.map(region => [region.id, region]));
   const items = [
@@ -115,6 +120,7 @@ export function search(index, query, type = "all") {
   const normalized = normalizeSearch(query);
   if (!normalized) return [];
   const words = query.trim().split(/\s+/u).map(normalizeSearch).filter(Boolean);
+  const preferred = professionalRoleGuides.get(normalized) ?? [];
   return index
     .filter(item => (type === "all" || item.type === type) &&
       (item.normalized.includes(normalized) || words.every(word => item.normalized.includes(word))))
@@ -122,9 +128,11 @@ export function search(index, query, type = "all") {
       const title = normalizeSearch(item.title);
       const aliasMatch = item.aliases.some(alias => normalizeSearch(alias) === normalized);
       const relevance = (title === normalized || aliasMatch ? 50 : 0) + (title.includes(normalized) ? 20 : 0) + (item.current ? 2 : 0);
-      return { item, relevance };
+      const position = preferred.indexOf(item.href);
+      const priority = position === -1 ? 0 : preferred.length - position;
+      return { item, priority, relevance };
     })
-    .sort((a, b) => b.relevance - a.relevance || a.item.title.localeCompare(b.item.title, "ko-KR"))
+    .sort((a, b) => b.priority - a.priority || b.relevance - a.relevance || a.item.title.localeCompare(b.item.title, "ko-KR"))
     .map(row => row.item);
 }
 

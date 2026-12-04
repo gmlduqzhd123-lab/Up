@@ -1,5 +1,5 @@
 import { displayDate, isDate, makeRoute, makeSearchIndex, parseRoute, practiceModes, todayInKorea, videoTopics } from "./model.mjs";
-import { glossaryPage, guidePage, home, noticePage, practiceOutput, practicePage, professionalPage, regionsPage, searchPage, searchTypes, sourcesPage, videosPage } from "./views.mjs";
+import { glossaryPage, guidePage, home, noticePage, practiceOutput, practicePage, practiceSelection, professionalPage, regionsPage, searchPage, searchTypes, searchVideoContent, sourcesPage, videosPage } from "./views.mjs";
 
 const main = document.querySelector("#main-content");
 const videoPlayer = document.querySelector("#video-player");
@@ -23,6 +23,7 @@ async function readJson(name) {
 }
 
 async function loadVideos() {
+  if (videoStatus === "loading") return;
   videoStatus = "loading";
   try {
     const data = await readJson("videos");
@@ -32,9 +33,20 @@ async function loadVideos() {
   } catch {
     videoStatus = "error";
   }
-  const { segments } = parseRoute(window.location.hash);
-  if (segments.length === 1 && segments[0] === "videos") {
+  const { segments, params } = parseRoute(window.location.hash);
+  if (segments.length !== 1) return;
+  if (segments[0] === "videos") {
     render({ focus: main.contains(document.activeElement) });
+  } else if (segments[0] === "search") {
+    const count = document.getElementById("search-video-count");
+    if (!count) return;
+    const content = searchVideoContent(videoCatalog, videoStatus, params);
+    count.textContent = content.count;
+    const panel = document.getElementById("search-video-results");
+    if (panel) {
+      panel.innerHTML = content.panel;
+      restoreVideoPosition();
+    }
   }
 }
 
@@ -82,12 +94,7 @@ function contentFor(segments, params) {
       if (!id || region) return regionsPage(catalog, region, isDate(date) ? date : "", koreanToday);
       break;
     }
-    case "search": {
-      if (id) break;
-      const query = (params.get("q") ?? "").slice(0, 80);
-      const requestedType = params.get("type");
-      return searchPage(searchIndex, query, Object.hasOwn(searchTypes, requestedType) ? requestedType : "all");
-    }
+    case "search": if (!id) return searchPage(searchIndex, videoCatalog, videoStatus, params); break;
     case "glossary": {
       const term = id ? catalog.glossary.find(item => item.id === id) : null;
       if (!id || term) return glossaryPage(catalog, term);
@@ -109,11 +116,39 @@ function contentFor(segments, params) {
   return noticePage("해당 화면을 찾을 수 없습니다", "홈으로 돌아가 승진 길잡이와 지역 기준을 다시 찾아보세요.");
 }
 
+function rememberVideoPosition() {
+  const grid = main.querySelector(".video-grid");
+  if (!grid) return;
+  const card = Array.from(grid.children).find(item => {
+    const { top, bottom } = item.getBoundingClientRect();
+    return bottom > 0 && top < window.innerHeight;
+  });
+  const videoListPosition = {
+    hash:window.location.hash,
+    y:window.scrollY,
+    videoId:card?.querySelector("[data-play-video]")?.dataset.playVideo,
+    offset:card?.getBoundingClientRect().top,
+  };
+  history.replaceState({ ...history.state, videoListPosition }, "");
+}
+
+function restoreVideoPosition() {
+  const position = history.state?.videoListPosition;
+  const grid = main.querySelector(".video-grid");
+  if (!grid || position?.hash !== window.location.hash) return false;
+  const button = position.videoId && grid.querySelector(`[data-play-video="${CSS.escape(position.videoId)}"]`);
+  button?.focus({ preventScroll:true });
+  const y = button ? window.scrollY + button.closest(".video-card").getBoundingClientRect().top - position.offset : position.y;
+  window.scrollTo(0, y);
+  return true;
+}
+
 function render({ focus = false, focusId = "" } = {}) {
   if (!catalog) return;
   if (window.location.hash === "#/learning") window.history.replaceState(null, "", makeRoute("videos"));
   const { segments, params } = parseRoute(window.location.hash);
-  if (segments.length === 1 && segments[0] === "videos" && videoStatus === "idle") loadVideos();
+  const needsVideos = segments[0] === "videos" || (segments[0] === "search" && params.get("q")?.trim());
+  if (segments.length === 1 && needsVideos && videoStatus === "idle") loadVideos();
   const section = segments[0] === "glossary" ? "guide" : segments[0];
   for (const link of document.querySelectorAll("[data-nav]")) {
     if (link.dataset.nav === section) link.setAttribute("aria-current", "page");
@@ -123,6 +158,7 @@ function render({ focus = false, focusId = "" } = {}) {
   const title = main.querySelector("[data-page-title]");
   document.title = segments.length && title ? `${title.textContent.trim()} | ${homeTitle}` : homeTitle;
 
+  if (!focusId && restoreVideoPosition()) return;
   const ruleId = segments[0] === "regions" ? params.get("rule") : null;
   if (ruleId) {
     const card = document.getElementById(`rule-${ruleId}`);
@@ -134,7 +170,9 @@ function render({ focus = false, focusId = "" } = {}) {
   }
   if (focus) {
     if (!focusId) window.scrollTo(0, 0);
-    (document.getElementById(focusId) ?? title ?? main).focus();
+    const target = document.getElementById(focusId) ?? title ?? main;
+    target.focus();
+    if (focusId === "video-results-title" && target.id === focusId) target.scrollIntoView({ block:"start" });
   }
 }
 
@@ -142,6 +180,7 @@ function navigate(href, focusId = "") {
   if (window.location.hash === href) {
     render({ focus: true, focusId });
   } else {
+    rememberVideoPosition();
     pendingFocus = focusId;
     window.location.hash = href;
   }
@@ -151,7 +190,8 @@ function submitSearch(form, focusId = "") {
   const values = new FormData(form);
   const q = String(values.get("q") ?? "").trim().slice(0, 80);
   const type = values.get("type");
-  navigate(makeRoute("search", { q, type: Object.hasOwn(searchTypes, type) && type !== "all" ? type : "" }), focusId);
+  const view = values.get("view") === "videos" && q ? "videos" : "";
+  navigate(makeRoute("search", { q, type: Object.hasOwn(searchTypes, type) && type !== "all" ? type : "", view }), focusId);
 }
 
 function submitVideoSearch(form, focusId) {
@@ -194,6 +234,18 @@ window.addEventListener("hashchange", () => {
   render({ focus: true, focusId });
 });
 
+document.addEventListener("click", event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest('a[href^="#/"]');
+  if (!link || link.hash === window.location.hash) return;
+  if (link.dataset.routeFocus) {
+    event.preventDefault();
+    navigate(link.hash, link.dataset.routeFocus);
+  } else {
+    rememberVideoPosition();
+  }
+});
+
 document.querySelector(".skip-link").addEventListener("click", event => {
   event.preventDefault();
   main.focus();
@@ -225,9 +277,14 @@ main.addEventListener("change", event => {
     submitVideoSearch(control.form, "video-topic");
   } else if (control.hasAttribute("data-practice-index")) {
     selectedYears = Array.from(main.querySelectorAll("[data-practice-index]:checked"), input => Number(input.dataset.practiceIndex));
-    document.querySelector("#practice-output").innerHTML = practiceOutput("vice", selectedYears);
+    refreshPractice();
   }
 });
+
+function refreshPractice() {
+  document.getElementById("practice-selection").innerHTML = practiceSelection(selectedYears);
+  document.getElementById("practice-output").innerHTML = practiceOutput("vice", selectedYears);
+}
 
 main.addEventListener("click", event => {
   const button = event.target.closest("button");
@@ -239,14 +296,15 @@ main.addEventListener("click", event => {
     init();
   } else if (action === "retry-videos") {
     loadVideos();
-    render({ focus: true });
+    render({ focus:true, focusId:document.getElementById("video-results-title")?.id });
   } else if (action === "practice-reset") {
     selectedYears = [...practiceModes.vice.initial];
     for (const control of main.querySelectorAll("[data-practice-index]")) {
       control.checked = selectedYears.includes(Number(control.dataset.practiceIndex));
     }
-    document.querySelector("#practice-output").innerHTML = practiceOutput("vice", selectedYears);
+    refreshPractice();
   }
 });
 
+history.scrollRestoration = "manual";
 init();
