@@ -526,15 +526,43 @@ async function checkTransfer(page, touch, label) {
   await choose(searchForm.getByRole("button", {name:"학교 검색"}), touch);
   const schools = page.locator(".school-record");
   await schools.first().getByRole("heading", {name:"여수한려",exact:true}).waitFor();
-  assert.equal(await schools.count(), 2);
-  assert.match(await schools.first().textContent(), /여수한려.*2027학년도/s);
+  assert.equal(await schools.count(), 3);
+  assert.match(await schools.first().textContent(), /관내 나c급지.*여수한려.*0\.10점/s);
+  assert.match(await schools.nth(1).textContent(), /b급지.*여수한려.*2027학년도/s);
   assert.match(await schools.last().textContent(), /여수한려.*2026학년도/s);
-  assert.match(await schools.first().getByRole("link").getAttribute("href"), /#page=4$/);
+  assert.match(await schools.nth(1).getByRole("link").getAttribute("href"), /#page=4$/);
   await page.reload();
   await schools.first().waitFor();
   assert.equal(await search.inputValue(), "여수한려초등학교");
   await screenshot(page, `${label}-transfer-schools`);
   await checkAxe(page, `${label} school search`);
+  await choose(schools.first().getByRole("link", {name:"관내 전보 기준 보기"}), touch);
+  await page.getByRole("heading", {name:"2027학년도 여수 관내 전보"}).waitFor();
+  const roles = page.getByRole("navigation", {name:"직종별 관내 전보 기준"});
+  const rateRow = page.locator(".local-rate-table tr").filter({has:page.getByRole("rowheader",{name:"나c",exact:true})});
+  await rateRow.getByRole("cell", {name:"0.10점",exact:true}).waitFor();
+  await choose(roles.getByRole("link", {name:"보건",exact:true}), touch);
+  await rateRow.getByRole("cell", {name:"0.12점",exact:true}).waitFor();
+  await choose(roles.getByRole("link", {name:"전문상담·사서",exact:true}), touch);
+  await rateRow.getByRole("cell", {name:"0.08점",exact:true}).waitFor();
+  assert.equal(await page.getByRole("columnheader", {name:"동일 급지",exact:true}).count(), 0);
+  await page.reload();
+  await rateRow.getByRole("cell", {name:"0.08점",exact:true}).waitFor();
+  await screenshot(page, `${label}-yeosu-rules`);
+  await checkAxe(page, `${label} Yeosu local transfers`);
+
+  await choose(tabs.getByRole("link", {name:"학교 검색"}), touch);
+  await search.fill("시전초등학교");
+  await page.getByLabel("자료 판본").selectOption("jne-school-2027");
+  await choose(searchForm.getByRole("button", {name:"학교 검색"}), touch);
+  await schools.getByRole("heading", {name:"시전",exact:true}).waitFor();
+  await choose(schools.locator("summary").filter({hasText:"2027학년도 급지 변동"}), touch);
+  await schools.getByText("a급지 → b급지", {exact:true}).waitFor();
+  assert.match(await schools.getByRole("link", {name:/변동 일람 PDF/}).getAttribute("href"), /#page=5$/);
+  await search.fill("홍농유치원");
+  await choose(searchForm.getByRole("button", {name:"학교 검색"}), touch);
+  await schools.getByRole("heading", {name:"홍농유치원",exact:true}).waitFor();
+  assert.match(await schools.textContent(), /a급지/);
   await choose(tabs.getByRole("link", {name:"농어촌 점수"}), touch);
   await page.getByRole("cell", {name:"0.0114점",exact:true}).waitFor();
   await page.getByText("2028. 2. 29. 평정까지").waitFor();
@@ -567,6 +595,7 @@ async function checkTransfer(page, touch, label) {
   await choose(kinds.getByRole("link", {name:"교원 인사이동"}), touch);
   await page.getByRole("heading", {level:2,name:"교원 인사이동",exact:true}).waitFor();
   assert.equal(await page.getByRole("heading", {name:"교육청 승진 기준",exact:true}).count(), 0);
+  await page.getByRole("heading", {name:"2027학년도 여수교육지원청 교육공무원 인사관리기준",exact:true}).waitFor();
   await screenshot(page, `${label}-sources`);
   await checkAxe(page, `${label} grouped sources`);
 }
@@ -579,6 +608,7 @@ async function extraChecks() {
       ["#/practice", "점수 구조 체험"], ["#/professional", "장학사·장학관 전직 길잡이"], ["#/videos", "참조영상"],
       ["#/search?q=교감+자격연수&view=videos", "통합검색"],
       ["#/transfers", "교원 인사이동"], ["#/transfers/islands", "교원 인사이동"],
+      ["#/transfers/moves?local=yeosu-2027", "교원 인사이동"],
       [`#/transfers/schools?q=${encodeURIComponent("여수한려초")}`, "교원 인사이동"],
     ]) {
       await page.goto(new URL(path, url).href);

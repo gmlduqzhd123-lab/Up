@@ -19,7 +19,11 @@ test("교원 인사이동 자료의 판본·원문·검색 경로를 연결한�
   const regions = new Set(data("regions").regions.map(region => region.id));
 
   for (const entry of transfers.sources) {
-    assert.equal(new URL(entry.url).protocol, "https:");
+    if (entry.supplied) {
+      assert.ok(entry.noticeNo && entry.locator, entry.id);
+    } else {
+      assert.equal(new URL(entry.url).protocol, "https:");
+    }
     assert.ok(isDate(entry.reviewedOn));
     if (entry.publishedOn) assert.ok(isDate(entry.publishedOn));
   }
@@ -38,6 +42,10 @@ test("교원 인사이동 자료의 판본·원문·검색 경로를 연결한�
       keys.add(key);
       if (set.kind === "grade") assert.ok(Object.hasOwn(gradeLabels, record.grade), record.name);
       if (set.kind === "islands") assert.match(record.grade, /^[가나다라]$/u, record.name);
+      if (record.gradeHistory) {
+        assert.ok(record.gradeHistory.page > record.page, record.name);
+        if (record.gradeHistory.before) assert.notEqual(record.gradeHistory.before, record.grade, record.name);
+      }
     }
   }
   const editionIds = new Set();
@@ -98,6 +106,44 @@ test("학교 검색은 정식 명칭·연도·자료 종류와 전국 법령 원
   const nationalRows = archive.sets.find(set => set.id === "kr-islands-2026").records;
   assert.deepEqual(Object.fromEntries(Object.entries(Object.groupBy(nationalRows, row => row.designation))
     .map(([key, rows]) => [key, rows.length])), {도서:97, 벽지:359, 접적:102});
+});
+
+test("제공 HWPX로 확인한 2027 전남 학교 급지와 변동 이력이 원문 페이지에 연결된다", () => {
+  const { records } = archive.sets.find(set => set.id === "jne-school-2027");
+  assert.equal(records.length, 481);
+  assert.equal(new Set(records.map(item => item.district)).size, 22);
+  const find = (district, name) => records.find(record => record.name === name && record.district === district);
+  assert.deepEqual([find("영광","홍농유치원"), find("장성","사창유치원")].map(record => [record.grade,record.page]), [["a",36],["b",38]]);
+  assert.equal(records.filter(record => record.gradeHistory).length, 17);
+  assert.deepEqual(find("여수","시전").gradeHistory, {before:"a",page:5});
+  assert.deepEqual(find("장성","장성가온").gradeHistory, {page:39});
+});
+
+test("여수 관내 전보에 직종별 지역점과 병합된 근속상한을 적용하고 전남 급지와 함께 검색한다", () => {
+  const rule = transfers.localRules.find(item => item.id === "yeosu-2027");
+  const expectedCodes = ["가a","가b","나a","나b","나c","다a","다b","라","마","바","사"];
+  assert.equal(rule.from, "2027-03-01");
+  assert.equal(ruleState(rule, "2027-02-28"), "future");
+  assert.equal(ruleState(rule, "2027-03-01"), "current");
+  for (const profile of rule.profiles) {
+    const table = rule.schoolTables[profile.schoolTable];
+    assert.deepEqual(table.rows.map(row => row.code), expectedCodes);
+    assert.equal(table.rows.reduce((sum, row) => sum + row.sameSpan, 0), table.rows.length);
+    assert.deepEqual(Object.keys(rule.rates[profile.rates]), expectedCodes);
+  }
+  assert.equal(rule.schoolTables.elementary.rows[0].sameSpan, 2);
+  assert.equal(rule.schoolTables.elementary.rows[2].sameLimit, null);
+  assert.equal(rule.rates["health-nutrition"]["나c"], "0.12");
+  assert.equal(rule.rates["counsel-library"]["나c"], "0.08");
+  const result = schoolResults(archive, new URLSearchParams({q:"여수한려초등학교"}), transfers.localRules);
+  assert.deepEqual(result.items.map(({set,record}) => [set.id,record.grade,record.page]),
+    [["yeosu-2027","나c",9],["jne-school-2027","b",4],["jne-school-2026","b",4]]);
+  assert.equal(result.items[0].record.points, "0.10");
+  const local = params => schoolResults(archive, new URLSearchParams({set:"yeosu-2027", ...params}), transfers.localRules);
+  assert.equal(local({}).count, 58);
+  assert.equal(local({q:"송현유치원"}).items[0]?.record.qualifier, "유치원");
+  assert.equal(local({q:"돌산초등학교월호분교장"}).items[0]?.record.status, "폐교 이력");
+  assert.equal(local({q:"율촌초등학교상봉분교장"}).items[0]?.record.status, "휴교 이력");
 });
 
 test("질문형 검색은 지역·연도·숫자 조건을 보존하면서 끝의 질문 표현만 줄인다", () => {

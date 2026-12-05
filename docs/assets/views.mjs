@@ -4,7 +4,9 @@ const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&
 export const e = value => String(value ?? "").replace(/[&<>"']/g, char => escapes[char]);
 export const route = (path, params) => e(makeRoute(path, params));
 const icon = type => `<span class="ui-icon" data-icon="${type}" aria-hidden="true"></span>`;
-const source = entry => `<a href="${e(entry.url)}" target="_blank" rel="noopener noreferrer">${e(entry.title)}<span class="sr-only"> (새 탭)</span></a>`;
+const source = entry => entry.url
+  ? `<a href="${e(entry.url)}" target="_blank" rel="noopener noreferrer">${e(entry.title)}<span class="sr-only"> (새 탭)</span></a>`
+  : e(entry.title);
 
 export const searchTypes = { all: "전체", guide: "길잡이", term: "용어", region: "지역", rule: "지역 상세 기준", professional: "교육전문직", transfer:"교원 인사이동" };
 

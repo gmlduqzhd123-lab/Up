@@ -156,7 +156,7 @@ export function makeSearchIndex(catalog, today) {
     }),
     ...(catalog.transfers?.searchEntries ?? []).map(item => ({
       type:"transfer", title:item.title, summary:item.summary, aliases:item.aliases,
-      href:makeRoute(item.path ? `transfers/${item.path}` : "transfers"),
+      href:makeRoute(item.path ? `transfers/${item.path}` : "transfers", item.params),
     })),
   ];
   return items.map(item => ({ ...item, normalized: normalizeSearch(indexedText([item.title, item.aliases, item.summary, item.body ?? ""])) }));

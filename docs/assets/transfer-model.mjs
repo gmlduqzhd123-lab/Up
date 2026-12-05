@@ -10,6 +10,7 @@ export const transferTabs = {
 
 export const transferKinds = {
   grade:"전보 인사 급지",
+  local:"교육지원청 관내 전보 급지",
   rural:"농어촌 지정 이력",
   islands:"도서·벽지·접적",
 };
@@ -33,9 +34,35 @@ function schoolTerm(value) {
   return normalizeSearch(value).replace(/초등학교|분교장|분교/g, "").replace(/초$/u, "");
 }
 
-export function schoolResults(archive, params) {
+function localSchoolSet(rule) {
+  const records = new Map();
+  for (const profile of rule.profiles.filter(item => item.lookup)) {
+    const table = rule.schoolTables[profile.schoolTable];
+    for (const row of table.rows) {
+      for (const school of row.schools) {
+        const evidence = rule.schoolNotes[school];
+        const name = evidence?.name ?? school;
+        if (records.has(name)) continue;
+        records.set(name, {
+          name, province:rule.province, district:rule.district, grade:row.code, page:table.page,
+          printedPage:table.printedPage,
+          qualifier:profile.label, points:rule.rates[profile.rates][row.code], limit:row.limit,
+          status:evidence?.status, statusNote:evidence?.note, statusPage:evidence?.page,
+        });
+      }
+    }
+  }
+  return {
+    id:rule.id, kind:"local", label:`${rule.district} ${rule.year}학년도 관내 전보 급지`,
+    note:"수석·초등·특수 기준과 별도 등재 유치원 · 직종별 세부 기준은 전보·교류에서 확인",
+    year:rule.year, from:rule.from, until:rule.until, sourceId:rule.sourceId,
+    historySourceId:rule.schoolHistorySource, records:[...records.values()],
+  };
+}
+
+export function schoolResults(archive, params, localRules = []) {
   const q = (params.get("q") ?? "").trim().slice(0, 80);
-  const allSets = archive.sets;
+  const allSets = [...localRules.map(localSchoolSet), ...archive.sets];
   const setId = allSets.some(set => set.id === params.get("set")) ? params.get("set") : "";
   const kind = Object.hasOwn(transferKinds, params.get("kind")) ? params.get("kind") : "";
   const provinces = [...new Set(allSets.flatMap(set => set.records.map(record => record.province)))].sort((a, b) => a.localeCompare(b, "ko-KR"));

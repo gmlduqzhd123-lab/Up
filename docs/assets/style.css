@@ -309,6 +309,11 @@ fieldset { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
 .transfer-point-table :is(th, td) { border-bottom: 1px solid var(--line); padding: .43rem .5rem; text-align: start; }
 .transfer-point-table thead { background: var(--accent-soft); }
 .transfer-point-table tbody tr:nth-child(even) { background: var(--surface); }
+.transfer-source-text { display: inline-flex; align-items: center; min-height: 2rem; }
+.local-school-groups { margin: 0; }
+.local-school-groups > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
+.local-school-groups dt, #transfer-local-provisions h4 { color: var(--deep); font-weight: 750; }
+.local-school-groups dd, #transfer-local-provisions h4 { margin: 0; }
 .school-records, .transfer-datasets { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
 .school-record { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12.5rem, .42fr); gap: .35rem 1rem; }
 .school-record > .stack { gap: .24rem; }
