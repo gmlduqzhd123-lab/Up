@@ -1,5 +1,5 @@
 // 같은 주소의 다른 앱과 캐시 저장소를 같이 쓰므로 내 접두어 캐시만 지운다. 네트워크 우선(자료 JSON도 늘 최신).
-const CACHE = 'up-guide-v9';
+const CACHE = 'up-guide-v10';
 const CACHE_PREFIX = 'up-guide-v';
 const CORE = [
   './', './index.html', './assets/style.css', './assets/pretendard/pretendardvariable-dynamic-subset.css',

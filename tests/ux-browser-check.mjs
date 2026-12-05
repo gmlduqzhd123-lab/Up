@@ -42,6 +42,23 @@ async function review(name, viewport, touch) {
 
     await activate(page.getByRole("link",{name:"전남 2027학년도 기준",exact:true}));
     await page.getByLabel("조회 기준일",{exact:true}).waitFor();
+    await activate(page.getByRole("link",{name:"2027학년도 전남 유·초등 승진·전보 기준 보기",exact:true}));
+    await page.getByRole("heading",{name:"2027학년도 전남 유·초등 승진·전보 기준",exact:true}).waitFor();
+    const promotion = page.getByRole("link",{name:/2027 전남 유·초등 승진임용과 임지 배치/});
+    assert.match(await promotion.getAttribute("href"),/#page=10$/);
+    await page.getByText(/2026년 3월 31일자 명부에 등재된 사람입니다/).waitFor();
+    const forms = page.getByRole("link",{name:/2027년 3월 1일자 전남 유·초등 인사자료 작성 안내 및 서식/}).first();
+    assert.equal(new URL(await forms.getAttribute("href")).searchParams.get("nttSn"),"5200903");
+    await capture(page,name+"-jeonnam-2027-guide");
+    await activate(page.getByRole("link",{name:"2027 전남 시·군 월배점",exact:true}));
+    assert.equal(await page.getByLabel("기준 학년도",{exact:true}).inputValue(),"jne-2027");
+    await page.goBack();
+    await activate(page.getByRole("link",{name:"2027 전남 학교별 급지 찾기",exact:true}));
+    const officialSchoolList = page.getByRole("link",{name:/학교급지표 교육청 게시글/});
+    assert.equal(new URL(await officialSchoolList.getAttribute("href")).searchParams.get("nttSn"),"5202438");
+    await page.getByRole("status").filter({hasText:"481건"}).waitFor();
+    await open("#/regions/jeonnam?asOf=2027-03-01");
+    await page.getByLabel("조회 기준일",{exact:true}).waitFor();
     const toggle=page.getByRole("button",{name:"메뉴",exact:true});
     if (await toggle.isVisible()) await activate(toggle);
     await activate(page.getByRole("navigation",{name:"주 메뉴"}).getByRole("link",{name:"교원 인사이동",exact:true}));
@@ -259,7 +276,7 @@ async function review(name, viewport, touch) {
     }
 
     assert.deepEqual(errors,[]);
-    console.log(`${name} PASS · 계산기 복구·초기화·탭 분리, 검색 조건 충돌, 업무별 급지·이전 판본, 약칭·오타 검색, 조건 수정 및 기존 사용 흐름${touch ? ", 모바일 제목 펼치기" : ", A4 한 쪽 인쇄"}`);
+    console.log(`${name} PASS · 2027 전남 인사 길잡이·원문·서식·급지 연결, 계산기 복구와 검색 흐름${touch ? ", 모바일 제목 펼치기" : ", A4 한 쪽 인쇄"}`);
   } finally {
     await context.close();
   }

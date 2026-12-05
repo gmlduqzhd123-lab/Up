@@ -147,6 +147,7 @@ async function checkProfile(label, options, touch) {
     await choose(page.getByRole("link", { name:"2027. 3. 1.", exact:true }), touch);
     await page.locator("#rule-jne-research-100").waitFor();
     assert.equal(await page.locator("#rule-jne-research-100 .rule-value").textContent(), "합산 상한 1.0점");
+    await page.locator("#rule-jne-first-appointment-27").getByText("최초 임용일부터 8년",{exact:true}).waitFor();
     assert.equal(await page.locator("#rule-jne-head-day .status").textContent(), "원문 확인 필요");
     const regionOverview = page.getByRole("region", { name:"조회 기준일과 공식 원문" });
     assert.equal(await regionOverview.locator(".region-query-date time").getAttribute("datetime"), "2027-03-01");
@@ -164,7 +165,7 @@ async function checkProfile(label, options, touch) {
     assert.equal(await comparisons.locator("details").count(), 2);
     if (todayInKorea() < "2027-03-01") {
       await regionOverview.getByText(/^현재 시행 \d+건$/).waitFor();
-      await regionOverview.getByText("시행 예정 3건").waitFor();
+      await regionOverview.getByText("시행 예정 4건").waitFor();
     }
     const officialSummary = regionOverview.locator("summary");
     await inFirstScreen(officialSummary);

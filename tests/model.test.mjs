@@ -53,6 +53,26 @@ test("교육전문직 자료가 17개 권역과 공식 출처에 연결되고 �
   assert.ok(search(index, "장학관 자격", "professional").some(item => item.href === "#/professional/qualifications"));
 });
 
+test("2027년 전남 인사 길잡이와 공고, 시행일 및 서식을 연결한다", () => {
+  const region = catalog.regions.find(item=>item.id === "jeonnam");
+  const guide = catalog.guides.find(item=>item.id === region.guideId);
+  const index = makeSearchIndex(catalog,"2026-12-05");
+  assert.equal(search(index,"2027 전남 승진 전보 기준","guide")[0].href,"#/guide/jeonnam-personnel-2027");
+  const gradeLink = guide.links.find(link=>link.href.startsWith("#/transfers/schools"));
+  const gradeRoute = parseRoute(gradeLink.href);
+  assert.deepEqual(gradeRoute.segments,["transfers","schools"]);
+  assert.equal(gradeRoute.params.get("set"),"jne-school-2027");
+  assert.equal(gradeRoute.params.get("province"),"전남");
+  assert.equal(gradeRoute.params.get("asOf"),"2027-03-01");
+  const scope = catalog.rules.find(rule=>rule.id === "jne-first-appointment-27");
+  assert.equal(appliesOn(scope,"2027-02-28"),false);
+  assert.equal(appliesOn(scope,"2027-03-01"),true);
+  const article = allSources.find(item=>item.id === "jne-2027-art7");
+  assert.equal(new URL(article.url).hash,"#page=10");
+  const forms = allSources.find(item=>item.id === "jne-2027-forms");
+  assert.equal(new URL(forms.url).searchParams.get("nttSn"),"5200903");
+});
+
 test("전남 연구학교와 농어촌 상한의 판본 경계가 정확하다", () => {
   const amount = (key, date) => catalog.rules.find(rule => rule.region === "jeonnam" && rule.key === key && appliesOn(rule,date))?.amount;
   assert.equal(amount("research-cap","2027-02-28"), "합산 상한 1.25점");

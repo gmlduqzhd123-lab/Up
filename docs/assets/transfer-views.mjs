@@ -329,6 +329,7 @@ function schoolsPage(catalog, archive, status, params, today) {
   const pagination = number => transferRoute("schools", {q, set:setId, kind, province, district, asOf:context.date, page:number > 1 ? number : ""});
   const activeSets = allSets.filter(set => (!setId || set.id === setId) && (!kind || set.kind === kind));
   const scopeLabel = [province,district,setId ? activeSets[0]?.label : transferKinds[kind]].filter(Boolean).join(" · ");
+  const noticeSourceId = setId ? activeSets[0]?.noticeSourceId : undefined;
   return `<section class="stack" aria-labelledby="transfer-school-title">
     <form class="panel transfer-school-form" data-form="transfer-schools" aria-label="학교별 인사 급지와 지정 이력 검색">
       <div class="form-field"><label for="transfer-school-query">학교명 또는 시·군</label>
@@ -354,6 +355,7 @@ function schoolsPage(catalog, archive, status, params, today) {
         ${scopeLabel || context.date ? `<p class="compact">조회 조건${scopeLabel ? ` · ${e(scopeLabel)}` : ""}${context.date ? ` · ${time(context.date)} 기준` : ""}</p>` : ""}
         ${district ? `<a class="standalone-link" href="${transferRoute("schools",{q,set:setId,kind,province,asOf:context.date})}">시·군 조건 지우기</a>` : ""}
         ${schoolCoverage(catalog,result)}
+        ${noticeSourceId ? `<div class="source-links">${referenceLink(catalog,{sourceId:noticeSourceId,label:"학교급지표 교육청 게시글"})}</div>` : ""}
       </div>
     </form>
     <div class="split-heading school-results-heading">

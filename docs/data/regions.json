@@ -181,10 +181,13 @@
       "id": "jeonnam",
       "name": "전남",
       "authority": "전남광주통합특별시교육청",
+      "guideId": "jeonnam-personnel-2027",
       "sourceIds": [
         "jne-guide",
         "jne-rules",
         "jne-2027",
+        "jne-2027-forms",
+        "jne-2027-school-post",
         "transition",
         "integration"
       ],

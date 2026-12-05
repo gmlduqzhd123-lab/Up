@@ -4,10 +4,11 @@
   "kind": "grade",
   "label": "전남 2027학년도 인사 급지",
   "sourceId": "move-school27",
+  "noticeSourceId": "jne-2027-school-post",
   "from": "2027-03-01",
   "until": "2028-03-01",
   "year": 2027,
-  "note": "전남 22개 시·군 · 학교명, 급지 및 2027학년도 변동 이력 · 공식 PDF와 제공 HWPX 대조",
+  "note": "2026년 12월 1일 공식 게시 PDF와 대조 · 전남 22개 시·군 481건 · 급지 변동·신설 17건",
   "records": [
     {"province":"전남","district":"목포","name":"목포석현","grade":"a","page":2},
     {"province":"전남","district":"목포","name":"목포항도","grade":"a","page":2},

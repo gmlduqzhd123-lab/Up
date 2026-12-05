@@ -178,21 +178,57 @@
     },
     {
       "id": "jne-2027",
-      "title": "2027 전남 유·초등 인사관리기준 확정 공고",
+      "title": "2027 전남 유·초등 인사관리기준 추가 개정 공고",
       "agency": "전남광주통합특별시교육청",
       "locator": "2026년 11월 26일 추가 개정 공고",
-      "url": "https://www.jge.go.kr/jgemain/na/ntt/selectNttInfo.do?mi=2098&nttSn=5201756",
+      "url": "https://www.jge.go.kr/jgemain/na/ntt/selectNttInfo.do?mi=2098&bbsId=1099&nttSn=5201756",
       "publishedOn": "2026-11-26",
-      "reviewedOn": "2026-12-04"
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "jne-2027-scope",
+      "title": "2027 전남 유·초등 인사관리기준 적용 범위",
+      "agency": "전남광주통합특별시교육청",
+      "locator": "제2조 · 인쇄 1쪽, PDF 6쪽",
+      "url": "https://www.jge.go.kr/upload/jgemain/na/bbs_1099/ntt_5201756/doc_bf2014e2-356d-4cc0-baa6-29d87fd0a2fd1795a6941b91139.pdf#page=6",
+      "publishedOn": "2026-11-26",
+      "reviewedOn": "2026-12-05"
     },
     {
       "id": "jne-2027-art7",
-      "title": "2027 전남 유·초등 인사관리기준 제7조",
+      "title": "2027 전남 유·초등 승진임용과 임지 배치",
       "agency": "전남광주통합특별시교육청",
-      "locator": "인쇄 5쪽 · PDF 10쪽",
+      "locator": "제7조·제7조의2·제8~9조 · 인쇄 5~6쪽, PDF 10~11쪽",
       "url": "https://www.jge.go.kr/upload/jgemain/na/bbs_1099/ntt_5201756/doc_bf2014e2-356d-4cc0-baa6-29d87fd0a2fd1795a6941b91139.pdf#page=10",
       "publishedOn": "2026-11-26",
-      "reviewedOn": "2026-12-04"
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "jne-2027-transfer-score",
+      "title": "2027 전남 유·초등 전보점수 산정 기준",
+      "agency": "전남광주통합특별시교육청",
+      "locator": "제35조와 표 2·3 · 인쇄 18~20쪽, PDF 23~25쪽",
+      "url": "https://www.jge.go.kr/upload/jgemain/na/bbs_1099/ntt_5201756/doc_bf2014e2-356d-4cc0-baa6-29d87fd0a2fd1795a6941b91139.pdf#page=23",
+      "publishedOn": "2026-11-26",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "jne-2027-forms",
+      "title": "2027년 3월 1일자 전남 유·초등 인사자료 작성 안내 및 서식",
+      "agency": "전남광주통합특별시교육청",
+      "locator": "인사업무자료 게시글 · 붙임 1의 교사 전보 및 승진후보자 인사서류",
+      "url": "https://www.jge.go.kr/jgemain/na/ntt/selectNttInfo.do?mi=2098&bbsId=1099&nttSn=5200903",
+      "publishedOn": "2026-11-18",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "jne-2027-school-post",
+      "title": "2027학년도 전남 유·초등 학교인사급지 일람표 게시글",
+      "agency": "전남광주통합특별시교육청",
+      "locator": "인사업무자료 게시글 · 학교인사급지 일람표 PDF 45쪽",
+      "url": "https://www.jge.go.kr/jgemain/na/ntt/selectNttInfo.do?mi=2098&bbsId=1099&nttSn=5202438",
+      "publishedOn": "2026-12-01",
+      "reviewedOn": "2026-12-05"
     },
     {
       "id": "jne-profession",

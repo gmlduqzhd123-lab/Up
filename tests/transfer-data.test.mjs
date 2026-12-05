@@ -36,6 +36,7 @@ test("교원 인사이동 자료의 판본·원문·검색 경로를 연결한�
   for (const set of sets.values()) {
     assert.ok(Object.hasOwn(transferKinds, set.kind), set.id);
     assert.ok(sources.has(set.sourceId), set.id);
+    if (set.noticeSourceId) assert.ok(sources.has(set.noticeSourceId), set.id);
     if (set.from) assert.ok(isDate(set.from), set.id);
     if (set.until) assert.ok(isDate(set.until) && set.from < set.until, set.id);
     assert.ok(set.records.length > 0, set.id);

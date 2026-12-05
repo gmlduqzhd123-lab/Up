@@ -121,7 +121,9 @@ export function guidePage(catalog, guide) {
         <a href="#/glossary">용어사전</a>
       </nav>
       <div class="stack">
-        <a class="standalone-link" href="#/practice">점수 체험하기</a>
+        ${guide.links?.length ? `<nav class="actions" aria-label="관련 인사 기준">
+          ${guide.links.map(link=>`<a class="button" href="${e(link.href)}">${e(link.label)}</a>`).join("")}
+        </nav>` : '<a class="standalone-link" href="#/practice">점수 체험하기</a>'}
         ${guide.id === "paths" ? '<a class="standalone-link" href="#/professional">장학사·장학관 전직 길잡이</a>' : ""}
         ${guide.blocks.map(block => guideBlock(block, catalog)).join("")}
       </div>
@@ -227,6 +229,7 @@ export function ruleBadge(state) {
 }
 
 function regionOverview(region, catalog, chosen, today, activeRules) {
+  const guide = catalog.guides.find(item=>item.id === region.guideId);
   const counts = { current:0, future:0, past:0, verify:0 };
   for (const rule of activeRules) counts[ruleState(rule, today)]++;
   return `<section class="panel region-overview" aria-label="${region.coverage === "detailed" ? "조회 기준일과 공식 원문" : "교육청 공식 자료"}">
@@ -239,6 +242,7 @@ function regionOverview(region, catalog, chosen, today, activeRules) {
       </div>
     </div>` : '<h2 class="region-official-heading">교육청 공식 자료</h2>'}
     ${officialSources(region, catalog, activeRules)}
+    ${guide ? `<div><a class="button primary" href="${route(`guide/${guide.id}`)}">${e(guide.title)} 보기</a></div>` : ""}
     ${sharePageControl()}
   </section>`;
 }
