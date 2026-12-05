@@ -2,7 +2,7 @@ import { displayDate, isDate, makeRoute, makeSearchIndex, parseRoute, practiceMo
 import { glossaryPage, guidePage, home, noticePage, practiceOutput, practicePage, practiceSelection, professionalPage, regionsPage, searchPage, searchTypes, searchVideoContent, sourcesPage, videosPage } from "./views.mjs";
 import { closeVideo, showVideo } from "./video-player.mjs";
 import { transferTabs } from "./transfer-model.mjs";
-import { transferPage } from "./transfer-views.mjs";
+import { mountTransferCalculator, transferPage } from "./transfer-views.mjs";
 
 const main = document.querySelector("#main-content");
 const sitebar = document.querySelector(".sitebar");
@@ -221,6 +221,7 @@ function render({ focus = false, focusId = "" } = {}) {
     else link.removeAttribute("aria-current");
   }
   main.innerHTML = contentFor(segments, params);
+  if (section === "transfers" && segments[1] === "calculator") mountTransferCalculator(main, catalog);
   const title = main.querySelector("[data-page-title]");
   document.title = segments.length && title ? `${title.textContent.trim()} | ${homeTitle}` : homeTitle;
 

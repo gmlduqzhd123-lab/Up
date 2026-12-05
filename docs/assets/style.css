@@ -310,6 +310,20 @@ fieldset { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
 .transfer-point-table thead { background: var(--accent-soft); }
 .transfer-point-table tbody tr:nth-child(even) { background: var(--surface); }
 .transfer-source-text { display: inline-flex; align-items: center; min-height: 2rem; }
+.transfer-calculator-layout { align-items: start; }
+.transfer-calculator-form { gap: .85rem; }
+.transfer-calculator-form select, .transfer-calculator-form input[type="number"] { font-size: 1rem; }
+.transfer-calculator-form legend { color: var(--deep); font-weight: 800; margin-bottom: .4rem; }
+.transfer-calculator-form button { justify-self: start; }
+.transfer-duration { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; margin-bottom: .45rem; }
+.transfer-duration input { padding-inline: .5rem; }
+.transfer-history-choice { gap: .3rem; }
+.transfer-score-lead { gap: .45rem; }
+.transfer-calculation-lines { border-block: 1px solid var(--accent-border); padding-block: .6rem; align-items: start; }
+.transfer-calculation-lines small { display: block; font-size: .84rem; }
+.transfer-grade-comparison { background: var(--paper); border-radius: .6rem; padding: .65rem .75rem; }
+.transfer-calculation-sources .source-links { margin-top: 0; }
+#transfer-calculator-result-title { scroll-margin-top: 4.5rem; }
 .local-school-groups { margin: 0; }
 .local-school-groups > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
 .local-school-groups dt, #transfer-local-provisions h4 { color: var(--deep); font-weight: 750; }
@@ -431,6 +445,7 @@ body :is(.ysi-primary, .yq-card .yq-close) { background: var(--accent); border-r
   .transfer-grade-form { grid-template-columns: minmax(0, 1.35fr) minmax(0, .82fr) auto; }
   .transfer-school-form .form-field:first-child { grid-column: 1 / -1; }
   .transfer-school-form button { justify-self: start; }
+  .transfer-calculator-form button { justify-self: stretch; }
   .school-record { grid-template-columns: minmax(0, 1fr); }
   .school-record-reference { border-inline-start: 0; border-top: 1px solid var(--line); padding: .34rem 0 0; }
   .transfer-limit { grid-template-columns: 2.8rem minmax(0, 1fr); }

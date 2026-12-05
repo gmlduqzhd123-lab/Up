@@ -496,7 +496,7 @@ async function checkProfile(label, options, touch) {
     assert.equal(await page.locator(":focus").getAttribute("id"), "rule-jne-research-100");
     assert.deepEqual(errors, []);
     assert.ok(remoteRequests.every(request => request === iframeApi || ["i.ytimg.com", "www.youtube-nocookie.com"].includes(new URL(request).hostname)));
-    console.log(`${label} PASS · 통합검색·변경 비교·점수 체험·교육전문직·인사이동과 학교 검색·출처·영상 뒤로가기(대역)${axePath ? " 및 접근성 자동 점검" : ""}`);
+    console.log(`${label} PASS · 통합검색·변경 비교·점수 체험·교육전문직·인사이동·학교 검색·전보 계산기·출처·영상 뒤로가기(대역)${axePath ? " 및 접근성 자동 점검" : ""}`);
   } finally {
     await context.close();
   }
@@ -536,6 +536,11 @@ async function checkTransfer(page, touch, label) {
   assert.equal(await search.inputValue(), "여수한려초등학교");
   await screenshot(page, `${label}-transfer-schools`);
   await checkAxe(page, `${label} school search`);
+  await choose(schools.first().getByRole("link", {name:"이 학교 전보 점수 계산"}), touch);
+  await page.getByRole("heading", {name:"여수 관내 전보 점수 계산기"}).waitFor();
+  assert.equal(await page.getByLabel("근무 학교", {exact:true}).inputValue(), "여수한려");
+  await page.goBack();
+  await schools.first().waitFor();
   await choose(schools.first().getByRole("link", {name:"관내 전보 기준 보기"}), touch);
   await page.getByRole("heading", {name:"2027학년도 여수 관내 전보"}).waitFor();
   const roles = page.getByRole("navigation", {name:"직종별 관내 전보 기준"});
@@ -588,16 +593,75 @@ async function checkTransfer(page, touch, label) {
   await choose(tabs.getByRole("link", {name:"전보·교류"}), touch);
   await page.getByRole("heading", {name:"종전 전남·광주 관할구역 간 교류·교환"}).waitFor();
   assert.match(await page.getByRole("link", {name:/교류·교환 계획 및 서식/}).getAttribute("href"), /nttSn=5193156/);
+  await choose(tabs.getByRole("link", {name:"여수 전보 계산기"}), touch);
+  await checkTransferCalculator(page, touch, label);
   await choose(page.getByRole("link", {name:"출처 및 적용 기준"}), touch);
   await page.getByRole("heading", {name:"공통 법령·훈령",exact:true}).waitFor();
   assert.ok(await page.locator(".source-list-row").count() >= 73);
   const kinds = page.getByRole("navigation", {name:"출처 종류"});
   await choose(kinds.getByRole("link", {name:"교원 인사이동"}), touch);
+  await kinds.locator('[aria-current="page"]').filter({hasText:"교원 인사이동"}).waitFor();
   await page.getByRole("heading", {level:2,name:"교원 인사이동",exact:true}).waitFor();
   assert.equal(await page.getByRole("heading", {name:"교육청 승진 기준",exact:true}).count(), 0);
   await page.getByRole("heading", {name:"2027학년도 여수교육지원청 교육공무원 인사관리기준",exact:true}).waitFor();
   await screenshot(page, `${label}-sources`);
   await checkAxe(page, `${label} grouped sources`);
+}
+
+async function checkTransferCalculator(page, touch, label) {
+  const form = page.getByRole("form", {name:"여수 관내 전보 점수 입력"});
+  const job = form.getByLabel("직종", {exact:true});
+  const school = form.getByLabel("근무 학교", {exact:true});
+  const years = form.getByLabel("년", {exact:true});
+  const days = form.getByLabel("남은 일", {exact:true});
+  const submit = form.getByRole("button", {name:"전보 점수 계산",exact:true});
+  const grade = page.locator("[data-calculator-grade]");
+  const score = page.locator("[data-calculator-score]");
+  const previous = form.getByRole("checkbox", {name:"급지 개정 전후에 모두 근무했어요"});
+  await school.waitFor();
+  assert.equal(await school.inputValue(), "");
+  await school.selectOption("여수한려");
+  await choose(submit, touch);
+  assert.equal(await years.evaluate(input => input.validity.customError), true);
+  await years.fill("2");
+  await choose(submit, touch);
+  await score.waitFor();
+  assert.equal(await grade.textContent(), "적용 나c급지");
+  assert.equal(await score.textContent(), "11.4점");
+  assert.equal(await page.locator("[data-calculator-career]").textContent(), "9점");
+  assert.equal(await page.locator("[data-calculator-regional]").textContent(), "2.4점");
+  assert.equal(await page.locator(":focus").getAttribute("id"), "transfer-calculator-result-title");
+  await choose(page.locator("summary").filter({hasText:"계산 근거 조항과 쪽수"}), touch);
+  await page.getByText(/제10조 <표 1> · PDF 9쪽/).waitFor();
+  await page.getByText(/제11조 제2항.*PDF 12쪽/).waitFor();
+  await page.getByText(/제13조 <표 2> · PDF 13쪽/).waitFor();
+  await screenshot(page, `${label}-yeosu-calculator`);
+  await checkAxe(page, `${label} Yeosu calculator result`);
+
+  await job.selectOption("health");
+  assert.equal(await school.inputValue(), "여수한려");
+  assert.equal(await score.count(), 0);
+  await days.fill("15");
+  await choose(submit, touch);
+  assert.equal(await score.textContent(), "12.375점");
+  await page.getByText(/25개월 인정.*15일 1개월 환산/).waitFor();
+
+  await job.selectOption("counsel");
+  await days.fill("");
+  await choose(previous, touch);
+  await choose(submit, touch);
+  assert.equal(await grade.textContent(), "적용 가b급지");
+  assert.equal(await score.textContent(), "12.36점");
+  await page.getByText(/개정 전 가b급지 12.36점 · 개정 후 나c급지 10.92점/).waitFor();
+  await choose(page.locator("summary").filter({hasText:"계산 근거 조항과 쪽수"}), touch);
+  await page.getByText(/제10조 제2항 · PDF 11쪽/).waitFor();
+  await school.selectOption("거문");
+  assert.equal(await previous.isVisible(), false);
+  await years.fill("3");
+  await choose(submit, touch);
+  assert.equal(await score.textContent(), "25.2점");
+  await page.getByText(/36개월 인정 · 24개월 상한 적용/).waitFor();
+  await pageIs(page, "교원 인사이동");
 }
 
 async function extraChecks() {
@@ -609,6 +673,7 @@ async function extraChecks() {
       ["#/search?q=교감+자격연수&view=videos", "통합검색"],
       ["#/transfers", "교원 인사이동"], ["#/transfers/islands", "교원 인사이동"],
       ["#/transfers/moves?local=yeosu-2027", "교원 인사이동"],
+      ["#/transfers/calculator", "교원 인사이동"],
       [`#/transfers/schools?q=${encodeURIComponent("여수한려초")}`, "교원 인사이동"],
     ]) {
       await page.goto(new URL(path, url).href);

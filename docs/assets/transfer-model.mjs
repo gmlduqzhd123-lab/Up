@@ -6,6 +6,7 @@ export const transferTabs = {
   rural:"농어촌 점수",
   islands:"도서·벽지",
   moves:"전보·교류",
+  calculator:"여수 전보 계산기",
 };
 
 export const transferKinds = {
@@ -47,6 +48,7 @@ function localSchoolSet(rule) {
           name, province:rule.province, district:rule.district, grade:row.code, page:table.page,
           printedPage:table.printedPage,
           qualifier:profile.label, points:rule.rates[profile.rates][row.code], limit:row.limit,
+          schoolId:school, role:profile.id,
           status:evidence?.status, statusNote:evidence?.note, statusPage:evidence?.page,
         });
       }
@@ -57,6 +59,7 @@ function localSchoolSet(rule) {
     note:"수석·초등·특수 기준과 별도 등재 유치원 · 직종별 세부 기준은 전보·교류에서 확인",
     year:rule.year, from:rule.from, until:rule.until, sourceId:rule.sourceId,
     historySourceId:rule.schoolHistorySource, records:[...records.values()],
+    calculator:Boolean(rule.calculator),
   };
 }
 
@@ -83,4 +86,73 @@ export function schoolResults(archive, params, localRules = []) {
   const page = Math.min(pages, Math.max(1, Number.parseInt(params.get("page"), 10) || 1));
   return { q, setId, kind, provinces, province, allSets, hasFilter, count:found.length, page, pages,
     items:found.slice((page - 1) * size, page * size) };
+}
+
+export const transferCalculatorJobs = [
+  { id:"elementary", label:"초등교사", profileId:"elementary" },
+  { id:"kindergarten", label:"유치원교사", profileId:"kindergarten" },
+  { id:"special", label:"특수교사", profileId:"elementary" },
+  { id:"health", label:"보건교사", profileId:"health" },
+  { id:"nutrition", label:"영양교사", profileId:"nutrition" },
+  { id:"counsel", label:"전문상담교사", profileId:"counsel-library" },
+  { id:"library", label:"사서교사", profileId:"counsel-library" },
+];
+
+function calculatorProfile(rule, jobId) {
+  const job = transferCalculatorJobs.find(item => item.id === jobId);
+  return rule.profiles.find(profile => profile.id === job?.profileId);
+}
+
+export function transferCalculatorSchools(rule, jobId) {
+  const profile = calculatorProfile(rule, jobId);
+  if (!profile) return [];
+  const table = rule.schoolTables[profile.schoolTable];
+  const previousTable = rule.calculator.previousGrades[profile.schoolTable];
+  const previousGrades = new Map(Object.entries(previousTable?.changes ?? {})
+    .flatMap(([grade, schools]) => schools.map(id => [id, grade])));
+  const schools = table.rows.flatMap(row => row.schools.filter(id => !rule.schoolNotes[id]?.status).map(id => ({
+    id,
+    label:rule.schoolNotes[id]?.name ?? (jobId === "kindergarten" ? `${id} (유치원)` : `${id}초`),
+    grade:row.code,
+    reference:table,
+    previousGrade:previousGrades.get(id),
+    previousReference:previousTable,
+  })));
+  return [...schools, ...(rule.calculator.specialAssignments[jobId] ?? [])]
+    .sort((a, b) => a.label.localeCompare(b.label, "ko-KR"));
+}
+
+const milliPoints = value => Math.round(Number(value) * 1000);
+
+function scoreForGrade(rule, profile, grade, recognizedMonths) {
+  const band = grade === "사" ? "sa" : ["라", "마", "바"].includes(grade) ? "special" : "general";
+  const careerRate = rule.calculator.careerRates[band];
+  const appliedMonths = Math.min(recognizedMonths, careerRate.months);
+  const regionalRate = rule.rates[profile.rates][grade];
+  // Keep fractional points exact when adding or comparing grade scores.
+  const career = Math.min(appliedMonths * milliPoints(careerRate.points), milliPoints(rule.calculator.careerLimit));
+  const regional = Math.min(appliedMonths * milliPoints(regionalRate), milliPoints(profile.regionalLimit));
+  return {
+    grade, appliedMonths, maxMonths:careerRate.months, careerRate:careerRate.points, regionalRate,
+    career:career / 1000, regional:regional / 1000, total:(career + regional) / 1000,
+  };
+}
+
+export function calculateTransferScore(rule, {jobId, schoolId, years, months, days, includePrevious = false}) {
+  const school = transferCalculatorSchools(rule, jobId).find(item => item.id === schoolId);
+  if (!school || ![years, months, days].every(value => Number.isSafeInteger(value) && value >= 0)) return null;
+  const fullMonths = years * 12 + months;
+  const extraMonth = days >= rule.calculator.roundingDays ? 1 : 0;
+  const recognizedMonths = fullMonths + extraMonth;
+  if (months > 11 || days > 30 || !Number.isSafeInteger(recognizedMonths) || (!fullMonths && !days)) return null;
+  const profile = calculatorProfile(rule, jobId);
+  const current = scoreForGrade(rule, profile, school.grade, recognizedMonths);
+  const previous = includePrevious && school.previousGrade
+    ? scoreForGrade(rule, profile, school.previousGrade, recognizedMonths)
+    : null;
+  return {
+    school, profile, job:transferCalculatorJobs.find(item => item.id === jobId),
+    years, months, days, extraMonth, recognizedMonths, current, previous,
+    applied:previous && previous.total > current.total ? previous : current,
+  };
 }

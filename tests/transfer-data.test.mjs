@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { isDate, ruleState, shorterQuestion } from "../docs/assets/model.mjs";
-import { gradeLabels, gradeSelection, schoolResults, transferKinds, transferTabs } from "../docs/assets/transfer-model.mjs";
+import {
+  calculateTransferScore, gradeLabels, gradeSelection, schoolResults, transferCalculatorSchools, transferKinds, transferTabs,
+} from "../docs/assets/transfer-model.mjs";
 
 const data = name => JSON.parse(readFileSync(new URL(`../docs/data/${name}.json`, import.meta.url), "utf-8"));
 const transfers = data("transfers");
@@ -151,4 +153,74 @@ test("질문형 검색은 지역·연도·숫자 조건을 보존하면서 끝�
   assert.equal(shorterQuestion("전남 2027 농어촌 4급지 몇 점"), "전남 2027 농어촌 4급지");
   assert.equal(shorterQuestion("전남 농어촌 1.5점"), "");
   assert.equal(shorterQuestion("몇 점?"), "");
+});
+
+const yeosuRule = transfers.localRules.find(item => item.id === "yeosu-2027");
+const yeosuScore = (overrides = {}) => calculateTransferScore(yeosuRule, {
+  jobId:"elementary", schoolId:"여수한려", years:2, months:0, days:0, ...overrides,
+});
+
+test("여수 전보 계산기는 직종별 배점표에서 지역점을 구하고 경력점에 더한다", () => {
+  for (const [jobId, tableLabel, regionalRate, regionalPoints, total] of [
+    ["elementary", "제13조 <표 2>", "0.10", 2.4, 11.4],
+    ["kindergarten", "제13조 <표 2>", "0.10", 2.4, 11.4],
+    ["special", "제13조 <표 2>", "0.10", 2.4, 11.4],
+    ["health", "제13조 <표 2-1>", "0.12", 2.88, 11.88],
+    ["nutrition", "제13조 <표 2-1>", "0.12", 2.88, 11.88],
+    ["counsel", "제13조 <표 2-2>", "0.08", 1.92, 10.92],
+    ["library", "제13조 <표 2-2>", "0.08", 1.92, 10.92],
+  ]) {
+    const { applied, profile, recognizedMonths } = yeosuScore({jobId});
+    assert.equal(profile.pointLabel, tableLabel);
+    assert.equal(recognizedMonths, 24);
+    assert.deepEqual([applied.grade, applied.career, applied.regionalRate, applied.regional, applied.total],
+      ["나c", 9, regionalRate, regionalPoints, total]);
+  }
+});
+
+test("15일 경계와 일반지·특수지 점수 산정 상한을 적용한다", () => {
+  for (const [days, months, total] of [[14, 11, 5.225], [15, 12, 5.7]]) {
+    const result = yeosuScore({years:0, months:11, days});
+    assert.equal(result.recognizedMonths, months);
+    assert.equal(result.applied.total, total);
+  }
+  assert.equal(yeosuScore({years:0, days:14}).applied.total, 0);
+  for (const [jobId, schoolId, months, regional, total] of [
+    ["counsel", "소라", 48, 7.68, 25.68],
+    ["elementary", "경호", 36, 5.76, 23.76],
+    ["elementary", "여남", 36, 7.2, 25.2],
+    ["elementary", "거문", 24, 7.2, 25.2],
+    ["special", "dongbaekwon", 24, 7.2, 25.2],
+    ["special", "special-education-center", 24, 7.2, 25.2],
+    ["counsel", "education-office-counselor", 24, 7.2, 25.2],
+  ]) {
+    const { applied, recognizedMonths } = yeosuScore({jobId, schoolId, years:5});
+    assert.equal(recognizedMonths, 60, schoolId);
+    assert.deepEqual([applied.appliedMonths, applied.career, applied.regional, applied.total], [months, 18, regional, total]);
+  }
+});
+
+test("급지 변경 학교는 같은 직종에서 개정 전 급지를 찾아 2027학년도 배점으로 비교한다", () => {
+  const elementary = yeosuScore({includePrevious:true});
+  assert.deepEqual([elementary.previous.grade, elementary.previous.total, elementary.applied.grade], ["가b", 10.44, "나c"]);
+  const counsel = yeosuScore({jobId:"counsel", includePrevious:true});
+  assert.deepEqual([counsel.current.grade, counsel.previous.grade, counsel.applied.total], ["나c", "가b", 12.36]);
+  assert.equal(counsel.school.previousReference.page, 8);
+  const anil = yeosuScore({schoolId:"안일", years:4, includePrevious:true});
+  assert.deepEqual([anil.current.grade, anil.applied.grade, anil.applied.appliedMonths, anil.applied.total], ["나b","라",36,23.76]);
+  assert.equal(yeosuScore({schoolId:"안일", years:4}).applied.grade, "나b");
+  assert.equal(yeosuScore({schoolId:"거문", includePrevious:true}).previous, null);
+  assert.equal(yeosuScore({years:0, days:1, includePrevious:true}).applied.grade, "나c");
+});
+
+test("학교 후보와 기간을 검증하고 선택 직종에서만 별도 근무지를 적용한다", () => {
+  const schools = transferCalculatorSchools(yeosuRule, "elementary");
+  assert.ok(schools.some(({id,label}) => id === "여수한려" && label === "여수한려초"));
+  assert.ok(transferCalculatorSchools(yeosuRule, "kindergarten").some(({id}) => id === "송현유"));
+  assert.ok(!schools.some(({id}) => ["(상봉)","(연도)","(월호)","(여자)","송현유"].includes(id)));
+  for (const overrides of [
+    {schoolId:"송현유"}, {schoolId:"(연도)"}, {schoolId:"dongbaekwon"}, {jobId:"principal"},
+    {jobId:"library", schoolId:"education-office-counselor"}, {years:0}, {years:-1}, {months:12}, {days:31},
+    {days:0.5}, {years:Number.MAX_SAFE_INTEGER},
+  ]) assert.equal(yeosuScore(overrides), null);
 });
