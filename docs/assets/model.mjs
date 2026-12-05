@@ -70,6 +70,31 @@ export function normalizeSearch(value) {
   return value.normalize("NFKC").toLocaleLowerCase("ko-KR").replace(/[\p{P}\p{Z}\s]/gu, "");
 }
 
+const queryGroups = [
+  ["교감 자격연수"],
+  ["교장 자격연수"],
+  ["교감 승진", "교감 되려면", "교감이 되려면", "교감 되는 법", "교감 준비", "교감 승진 준비"],
+  ["교장 승진", "교장 되려면", "교장이 되려면", "교장 되는 법", "교장 준비"],
+  ["장학사", "장학사 되려면", "장학사가 되려면", "장학사 되는 법"],
+  ["장학관", "장학관 되려면", "장학관이 되려면", "장학관 되는 법"],
+  ["연구학교 가산점", "연구학교 점수"],
+  ["연구대회", "교원 연구대회"],
+];
+const canonicalQueries = new Map(queryGroups.flatMap(group => group.map(query => [normalizeSearch(query), group[0]])));
+
+function searchTerms(query) {
+  const normalized = normalizeSearch(query);
+  const canonical = canonicalQueries.get(normalized) ?? query;
+  return {
+    normalized:normalizeSearch(canonical),
+    words:canonical.normalize("NFKC").match(/[\p{L}\p{N}]+/gu)?.map(normalizeSearch) ?? [],
+  };
+}
+
+function matchesQuery(text, {normalized, words}) {
+  return text.includes(normalized) || (words.length > 0 && words.every(word => text.includes(word)));
+}
+
 export function makeRoute(path, params = {}) {
   const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value));
   return `#/${path}${query.size ? `?${query}` : ""}`;
@@ -87,7 +112,9 @@ function indexedText(value) {
   return "";
 }
 
-const professionalRoleGuides = new Map([
+const preferredGuides = new Map([
+  ["교감승진", ["#/guide/start"]],
+  ["교장승진", ["#/guide/principal"]],
   ["장학사", ["#/professional/application", "#/professional/qualifications"]],
   ["장학관", ["#/professional/supervisor", "#/professional/qualifications"]],
 ]);
@@ -117,13 +144,12 @@ export function makeSearchIndex(catalog, today) {
 }
 
 export function search(index, query, type = "all") {
-  const normalized = normalizeSearch(query);
+  const terms = searchTerms(query);
+  const { normalized } = terms;
   if (!normalized) return [];
-  const words = query.trim().split(/\s+/u).map(normalizeSearch).filter(Boolean);
-  const preferred = professionalRoleGuides.get(normalized) ?? [];
+  const preferred = preferredGuides.get(normalized) ?? [];
   return index
-    .filter(item => (type === "all" || item.type === type) &&
-      (item.normalized.includes(normalized) || words.every(word => item.normalized.includes(word))))
+    .filter(item => (type === "all" || item.type === type) && matchesQuery(item.normalized, terms))
     .map(item => {
       const title = normalizeSearch(item.title);
       const aliasMatch = item.aliases.some(alias => normalizeSearch(alias) === normalized);
@@ -137,11 +163,11 @@ export function search(index, query, type = "all") {
 }
 
 export function videoResults(videos, query, topic, requestedPage) {
-  const words = query.trim().split(/\s+/u).map(normalizeSearch).filter(Boolean);
+  const terms = searchTerms(query);
   const filtered = videos.filter(video => {
     if (topic && video.topic !== topic) return false;
     const text = normalizeSearch([video.title, video.channel, video.context, videoTopics[video.topic]].join(" "));
-    return words.every(word => text.includes(word));
+    return matchesQuery(text, terms);
   });
   const pageSize = 12;
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));

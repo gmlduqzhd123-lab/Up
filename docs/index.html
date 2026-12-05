@@ -40,11 +40,16 @@
         <a href="#/videos" data-nav="videos">참조영상</a>
       </nav>
       <div class="header-tools">
-      <button type="button" class="header-search ys-btn" data-ys-install>📲 <span class="ys-wide">앱 </span>설치</button>
-      <button type="button" class="header-search ys-btn" data-qr aria-label="QR 코드로 접속">📱 QR</button>
-      <a class="header-search" href="#/search" data-nav="search" aria-label="통합검색">
-        <span class="ui-icon" data-icon="search" aria-hidden="true"></span><span class="search-label">검색</span>
-      </a>
+        <a class="header-search" href="#/search" data-nav="search" aria-label="통합검색">
+          <span class="ui-icon" data-icon="search" aria-hidden="true"></span><span class="search-label">검색</span>
+        </a>
+        <details class="header-utilities">
+          <summary class="header-search">설치 및 공유</summary>
+          <div class="utility-actions">
+            <button type="button" class="button" data-ys-install>앱 설치</button>
+            <button type="button" class="button" data-qr>QR 코드로 접속</button>
+          </div>
+        </details>
       </div>
     </div>
   </header>
@@ -66,6 +71,10 @@
       </form>
     </div>
     <div id="video-player-frame" class="video-dialog-frame"></div>
+    <div class="video-dialog-controls">
+      <p id="video-player-status" class="compact" role="status"></p>
+      <button id="video-player-retry" class="button" type="button">영상 다시 불러오기</button>
+    </div>
   </dialog>
   <footer class="site-footer">
     <div class="shell footer-inner">

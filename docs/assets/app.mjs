@@ -1,17 +1,16 @@
-import { displayDate, isDate, makeRoute, makeSearchIndex, parseRoute, practiceModes, todayInKorea, videoTopics } from "./model.mjs";
+import { displayDate, isDate, makeRoute, makeSearchIndex, parseRoute, practiceModes, practiceResult, todayInKorea, videoTopics } from "./model.mjs";
 import { glossaryPage, guidePage, home, noticePage, practiceOutput, practicePage, practiceSelection, professionalPage, regionsPage, searchPage, searchTypes, searchVideoContent, sourcesPage, videosPage } from "./views.mjs";
+import { closeVideo, showVideo } from "./video-player.mjs";
 
 const main = document.querySelector("#main-content");
-const videoPlayer = document.querySelector("#video-player");
-const videoPlayerTitle = document.querySelector("#video-player-title");
-const videoPlayerFrame = document.querySelector("#video-player-frame");
+const utilities = document.querySelector(".header-utilities");
+const resultSelector = ".video-card [data-play-video], .result-item > a";
 const homeTitle = "초등승진 대백과";
 const koreanToday = todayInKorea();
 let catalog;
 let searchIndex;
 let videoCatalog;
 let videoStatus = "idle";
-let videoTrigger;
 let selectedYears = [...practiceModes.vice.initial];
 let pendingFocus = "";
 let loading = false;
@@ -45,7 +44,7 @@ async function loadVideos() {
     const panel = document.getElementById("search-video-results");
     if (panel) {
       panel.innerHTML = content.panel;
-      restoreVideoPosition();
+      restoreResultPosition();
     }
   }
 }
@@ -116,29 +115,38 @@ function contentFor(segments, params) {
   return noticePage("해당 화면을 찾을 수 없습니다", "홈으로 돌아가 승진 길잡이와 지역 기준을 다시 찾아보세요.");
 }
 
-function rememberVideoPosition() {
-  const grid = main.querySelector(".video-grid");
-  if (!grid) return;
-  const card = Array.from(grid.children).find(item => {
-    const { top, bottom } = item.getBoundingClientRect();
-    return bottom > 0 && top < window.innerHeight;
-  });
-  const videoListPosition = {
-    hash:window.location.hash,
-    y:window.scrollY,
-    videoId:card?.querySelector("[data-play-video]")?.dataset.playVideo,
-    offset:card?.getBoundingClientRect().top,
-  };
-  history.replaceState({ ...history.state, videoListPosition }, "");
+function resultCard(control) {
+  return control.closest(".video-card, .result-item");
 }
 
-function restoreVideoPosition() {
-  const position = history.state?.videoListPosition;
-  const grid = main.querySelector(".video-grid");
-  if (!grid || position?.hash !== window.location.hash) return false;
-  const button = position.videoId && grid.querySelector(`[data-play-video="${CSS.escape(position.videoId)}"]`);
-  button?.focus({ preventScroll:true });
-  const y = button ? window.scrollY + button.closest(".video-card").getBoundingClientRect().top - position.offset : position.y;
+function resultKey(control) {
+  return control.dataset.playVideo ?? control.getAttribute("href");
+}
+
+function rememberResultPosition(target) {
+  const controls = Array.from(main.querySelectorAll(resultSelector));
+  if (!controls.length) return;
+  const control = controls.includes(target) ? target : controls.find(item => {
+    const { top, bottom } = resultCard(item).getBoundingClientRect();
+    return bottom > 0 && top < window.innerHeight;
+  });
+  const resultPosition = {
+    hash:window.location.hash,
+    y:window.scrollY,
+    key:control ? resultKey(control) : null,
+    offset:control ? resultCard(control).getBoundingClientRect().top : 0,
+  };
+  history.replaceState({ ...history.state, resultPosition }, "");
+}
+
+function restoreResultPosition() {
+  const position = history.state?.resultPosition ?? history.state?.videoListPosition;
+  if (position?.hash !== window.location.hash) return false;
+  const controls = Array.from(main.querySelectorAll(resultSelector));
+  if (!controls.length) return false;
+  const control = controls.find(item => resultKey(item) === (position.key ?? position.videoId));
+  control?.focus({ preventScroll:true });
+  const y = control ? window.scrollY + resultCard(control).getBoundingClientRect().top - position.offset : position.y;
   window.scrollTo(0, y);
   return true;
 }
@@ -158,7 +166,7 @@ function render({ focus = false, focusId = "" } = {}) {
   const title = main.querySelector("[data-page-title]");
   document.title = segments.length && title ? `${title.textContent.trim()} | ${homeTitle}` : homeTitle;
 
-  if (!focusId && restoreVideoPosition()) return;
+  if (!focusId && restoreResultPosition()) return;
   const ruleId = segments[0] === "regions" ? params.get("rule") : null;
   if (ruleId) {
     const card = document.getElementById(`rule-${ruleId}`);
@@ -180,7 +188,7 @@ function navigate(href, focusId = "") {
   if (window.location.hash === href) {
     render({ focus: true, focusId });
   } else {
-    rememberVideoPosition();
+    rememberResultPosition();
     pendingFocus = focusId;
     window.location.hash = href;
   }
@@ -201,40 +209,16 @@ function submitVideoSearch(form, focusId) {
   navigate(makeRoute("videos", { q, topic: Object.hasOwn(videoTopics, topic) ? topic : "" }), focusId);
 }
 
-function playVideo(button) {
-  const video = videoCatalog?.videos.find(item => item.id === button.dataset.playVideo);
-  if (!video) return;
-
-  const url = new URL(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}`);
-  url.search = new URLSearchParams({ autoplay: "1", playsinline: "1", rel: "0" });
-  const frame = document.createElement("iframe");
-  frame.title = `${video.title} · YouTube 플레이어`;
-  frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-  frame.allowFullscreen = true;
-  frame.referrerPolicy = "strict-origin-when-cross-origin";
-  frame.src = url.href;
-
-  videoPlayerTitle.textContent = video.title;
-  videoTrigger = button;
-  videoPlayer.showModal();
-  videoPlayerFrame.replaceChildren(frame);
-}
-
-videoPlayer.addEventListener("close", () => {
-  if (videoPlayer.open) return;
-  videoPlayerFrame.replaceChildren();
-  if (videoTrigger?.isConnected) videoTrigger.focus({ preventScroll: true });
-  videoTrigger = undefined;
-});
-
 window.addEventListener("hashchange", () => {
-  if (videoPlayer.open) videoPlayer.close();
+  closeVideo();
+  if (utilities) utilities.open = false;
   const focusId = pendingFocus;
   pendingFocus = "";
   render({ focus: true, focusId });
 });
 
 document.addEventListener("click", event => {
+  if (utilities?.open && !event.target.closest(".header-utilities, .ysi-back, .yq-back")) utilities.open = false;
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const link = event.target.closest('a[href^="#/"]');
   if (!link || link.hash === window.location.hash) return;
@@ -242,8 +226,14 @@ document.addEventListener("click", event => {
     event.preventDefault();
     navigate(link.hash, link.dataset.routeFocus);
   } else {
-    rememberVideoPosition();
+    rememberResultPosition(link);
   }
+});
+
+utilities?.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || !utilities.open) return;
+  utilities.open = false;
+  utilities.querySelector("summary").focus();
 });
 
 document.querySelector(".skip-link").addEventListener("click", event => {
@@ -264,8 +254,10 @@ main.addEventListener("submit", event => {
     event.preventDefault();
     const values = new FormData(form);
     const region = catalog.regionById.get(values.get("region"));
-    const asOf = values.get("asOf");
-    if (region && isDate(asOf)) navigate(makeRoute(`regions/${region.id}`, { asOf }));
+    if (!region) return;
+    const date = values.get("asOf");
+    const asOf = region.coverage === "detailed" && isDate(date) ? date : "";
+    navigate(makeRoute(`regions/${region.id}`, { asOf }));
   }
 });
 
@@ -275,6 +267,12 @@ main.addEventListener("change", event => {
     submitSearch(control.form, "search-type");
   } else if (control.hasAttribute("data-video-filter")) {
     submitVideoSearch(control.form, "video-topic");
+  } else if (control.id === "region-select") {
+    const dateField = document.getElementById("region-date-field");
+    if (!dateField) return;
+    const detailed = catalog.regionById.get(control.value)?.coverage === "detailed";
+    dateField.hidden = !detailed;
+    dateField.querySelector("input").disabled = !detailed;
   } else if (control.hasAttribute("data-practice-index")) {
     selectedYears = Array.from(main.querySelectorAll("[data-practice-index]:checked"), input => Number(input.dataset.practiceIndex));
     refreshPractice();
@@ -282,6 +280,12 @@ main.addEventListener("change", event => {
 });
 
 function refreshPractice() {
+  const rows = practiceResult("vice", selectedYears)?.rows ?? [];
+  for (const badge of main.querySelectorAll("[data-practice-weight]")) {
+    const row = rows.find(item => item.index === Number(badge.dataset.practiceWeight));
+    badge.hidden = !row;
+    badge.textContent = row ? `${row.weight}%` : "";
+  }
   document.getElementById("practice-selection").innerHTML = practiceSelection(selectedYears);
   document.getElementById("practice-output").innerHTML = practiceOutput("vice", selectedYears);
 }
@@ -291,7 +295,8 @@ main.addEventListener("click", event => {
   if (!button) return;
   const action = button.dataset.action;
   if (button.hasAttribute("data-play-video")) {
-    playVideo(button);
+    const video = videoCatalog?.videos.find(item => item.id === button.dataset.playVideo);
+    if (video) showVideo(video, button);
   } else if (action === "retry") {
     init();
   } else if (action === "retry-videos") {

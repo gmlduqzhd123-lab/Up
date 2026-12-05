@@ -90,6 +90,9 @@ test("약칭, 띄어쓰기, 권역 필터와 판본 링크를 검색한다", () 
   assert.equal(search(index, "근평")[0].title, "근무성적평정");
   assert.equal(search(index, "부장교사")[0].title, "보직교사");
   assert.ok(search(index, "교감자격연수").some(item => item.title === "교감 자격연수"));
+  assert.deepEqual(search(index, "교감자격연수"), search(index, "교감 자격연수"));
+  assert.equal(search(index, "교감 되려면")[0].href, "#/guide/start");
+  assert.equal(search(index, "장학사가 되려면")[0].href, "#/professional/application");
   assert.ok(search(index, "학폭 가산점").some(item => item.title === "공통가산점"));
   assert.equal(search(index, "광주", "region")[0].href, "#/regions/gwangju");
   const change = search(index, "전남 연구학교", "rule").find(item => item.href.includes("jne-research-100"));
@@ -116,5 +119,7 @@ test("참조영상 100개가 중복 없이 주제에 연결되고 검색과 페�
   assert.equal(last.page, 9);
   assert.deepEqual(last.items, catalog.videos.slice(96));
   assert.ok(videoResults(catalog.videos, "교감 자격연수", "leadership", 1).count > 0);
+  assert.deepEqual(videoResults(catalog.videos, "교감자격연수", "", 1), videoResults(catalog.videos, "교감 자격연수", "", 1));
+  assert.deepEqual(videoResults(catalog.videos, "교감 되려면", "", 1), videoResults(catalog.videos, "교감 승진", "", 1));
   assert.equal(videoResults(catalog.videos, "일치하지않는검색어", "", 1).count, 0);
 });

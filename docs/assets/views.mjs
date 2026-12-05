@@ -29,7 +29,7 @@ function searchForm({query = "", type = "all", view = ""} = {}) {
       <div class="search-field">
         ${icon("search")}
         <input id="search-query" type="search" name="q" value="${e(query)}" maxlength="80" autocomplete="off" enterkeyhint="search"
-          placeholder="근평, 교감 자격연수, 전남">
+          placeholder="교감 되려면, 자격연수, 전남">
       </div>
       <button class="button primary" type="submit">검색</button>
     </div>
@@ -82,7 +82,7 @@ export function home(catalog) {
   </div>`;
 }
 
-function guideBlock(block, catalog) {
+function guideBlock(block, catalog, showSourceHeading = false) {
   return `<section class="information-card">
     <h2>${e(block.title)}</h2><p>${e(block.body)}</p>
     ${block.steps ? `<ol class="timeline">
@@ -94,6 +94,7 @@ function guideBlock(block, catalog) {
     ${block.rows ? `<dl class="reference-table">${block.rows.map(([label, value]) => `<div class="reference-row"><dt>${e(label)}</dt><dd>${e(value)}</dd></div>`).join("")}</dl>` : ""}
     ${block.bullets ? `<ul class="bullet-list">${block.bullets.map(item => `<li>${e(item)}</li>`).join("")}</ul>` : ""}
     ${block.note ? `<p class="note">${e(block.note)}</p>` : ""}
+    ${showSourceHeading && block.sources.length ? '<h3 class="references-heading">공식 근거</h3>' : ""}
     ${sourceLinks(block.sources, catalog)}
   </section>`;
 }
@@ -145,7 +146,8 @@ function professionalDirectory(catalog, regionId) {
 
 export function professionalPage(catalog, guide, regionId) {
   const landing = guide === catalog.professionalGuides[0];
-  return `<div class="shell subpage">
+  const qualifications = guide.id === "qualifications";
+  return `<div class="shell subpage${qualifications ? " professional-qualifications" : ""}">
     ${heading(guide.title, guide.summary, landing ? {label:"홈",href:"#/"} : {label:"교육전문직",href:"#/professional"})}
     ${landing ? `<div class="actions professional-actions">
       <a class="button primary" href="#/professional/qualifications">법정 자격 확인</a>
@@ -157,7 +159,7 @@ export function professionalPage(catalog, guide, regionId) {
       </nav>
       <div class="stack">
         ${guide.id === "regions" ? professionalDirectory(catalog, regionId) : ""}
-        ${guide.blocks.map(block => guideBlock(block, catalog)).join("")}
+        ${guide.blocks.map(block => guideBlock(block, catalog, qualifications)).join("")}
         ${landing ? `<div><a class="standalone-link" href="${route("videos",{topic:"leadership",q:"교육전문직"})}">관련 영상 보기</a></div>` : ""}
         <p class="compact">교육전문직 자료 확인 ${e(displayDate(catalog.professionalReviewedOn))}</p>
       </div>
@@ -172,7 +174,7 @@ function regionDirectory(entries, selected, selectedDate) {
       <p class="compact">${entries.length}개 권역</p>
     </div>
     <div class="region-grid">
-      ${entries.map(region => `<a class="region-card" href="${route(`regions/${region.id}`, {asOf:selectedDate})}"${region.id === selected?.id ? ' aria-current="page"' : ""}>
+      ${entries.map(region => `<a class="region-card" href="${route(`regions/${region.id}`, {asOf:region.coverage === "detailed" ? selectedDate : ""})}"${region.id === selected?.id ? ' aria-current="page"' : ""}>
         <strong>${e(region.name)}</strong><span class="status ${region.coverage === "detailed" ? "" : "outline"}">${region.coverage === "detailed" ? "상세 해설" : "공식 자료"}</span>
       </a>`).join("")}
     </div>
@@ -187,7 +189,8 @@ function officialSources(region, catalog, activeRules) {
     const entry = catalog.sourceById.get(id);
     return `<div class="region-source-row">
       <a href="${e(entry.url)}" target="_blank" rel="noopener noreferrer">${e(entry.title)}<span class="sr-only"> · 공식 원문 열기 (새 탭)</span></a>
-      <p class="compact">${e(entry.agency)} · ${e(entry.locator)}${entry.publishedOn ? ` · 게시 ${e(displayDate(entry.publishedOn))}` : ""}</p>
+      ${entry.publishedOn ? `<p class="compact source-date">게시일 <time datetime="${e(entry.publishedOn)}">${e(displayDate(entry.publishedOn))}</time></p>` : ""}
+      <p class="compact">${e(entry.agency)} · ${e(entry.locator)}</p>
     </div>`;
   }).join("");
   if (region.sourceIds.length === 1) return rows;
@@ -214,14 +217,15 @@ function ruleState(rule, today) {
 function regionOverview(region, catalog, chosen, today, activeRules) {
   const counts = { current:0, future:0, past:0, verify:0 };
   for (const rule of activeRules) counts[ruleState(rule, today)]++;
-  return `<section class="panel region-overview" aria-label="적용 기준일과 공식 원문">
+  return `<section class="panel region-overview" aria-label="${region.coverage === "detailed" ? "조회 기준일과 공식 원문" : "교육청 공식 자료"}">
     ${region.coverage === "detailed" ? `<div class="region-overview-meta">
-      <p><strong>적용 기준일</strong> <time datetime="${e(chosen)}">${e(displayDate(chosen))}</time></p>
+      <p class="region-query-date"><strong>조회 기준일</strong> <time datetime="${e(chosen)}">${e(displayDate(chosen))}</time></p>
+      <p class="compact region-status-date">시행 상태는 오늘(<time datetime="${e(today)}">${e(displayDate(today))}</time>) 기준</p>
       <div class="rule-tags">
         ${Object.entries(ruleStates).map(([key, {label, css}]) => counts[key] ? `<span class="status ${css}">${label} ${counts[key]}건</span>` : "").join("")}
         ${activeRules.length ? "" : '<span class="compact">이 날짜의 상세 해설이 없습니다.</span>'}
       </div>
-    </div>` : '<p class="compact">배점과 시행일은 공식 원문에서 확인하세요.</p>'}
+    </div>` : '<h2 class="region-official-heading">교육청 공식 자료</h2>'}
     ${officialSources(region, catalog, activeRules)}
   </section>`;
 }
@@ -231,9 +235,10 @@ function ruleCard(rule, catalog, today) {
   return `<article class="information-card" id="rule-${e(rule.id)}" tabindex="-1">
     <div class="rule-tags">
       <span class="status ${css}">${label}</span>
-      <span class="rule-date">${e(rule.level)} · ${e(rule.basis)} · ${e(displayDate(rule.from))}부터${rule.until ? ` ${e(displayDate(dayBefore(rule.until)))}까지` : ""}</span>
+      <span class="rule-date">${e(rule.level)} · ${e(rule.basis)}</span>
     </div>
     <h3>${e(rule.title)}</h3>
+    <p class="rule-date">적용 시작일 <time datetime="${e(rule.from)}">${e(displayDate(rule.from))}</time>${rule.until ? ` · 적용 종료일 ${e(displayDate(dayBefore(rule.until)))}` : ""}</p>
     <p class="rule-value">${e(rule.amount)}</p>
     <p>${e(rule.body)}</p>
     ${rule.condition ? `<p class="note">${e(rule.condition)}</p>` : ""}
@@ -241,10 +246,41 @@ function ruleCard(rule, catalog, today) {
   </article>`;
 }
 
+function regionChanges(region, rules, chosen) {
+  const starts = new Set(rules.map(rule => rule.from));
+  const dates = [...new Set(rules.map(rule => rule.until).filter(date => starts.has(date)))].sort();
+  if (!dates.length) return "";
+  return `<section class="stack" aria-labelledby="region-comparison-title">
+    <h2 class="section-heading" id="region-comparison-title">변경 전·후 비교</h2>
+    ${dates.map(date => {
+      const previous = dayBefore(date);
+      const sides = [
+        { label:"변경 전", date:previous, rules:rules.filter(rule => rule.until === date) },
+        { label:"변경 후", date, rules:rules.filter(rule => rule.from === date) },
+      ];
+      return `<details class="panel rule-comparison"${chosen === date || chosen === previous ? " open" : ""}>
+        <summary>${e(displayDate(date))} 적용 전·후</summary>
+        <div class="two-column change-columns">
+          ${sides.map(side => `<div class="change-side">
+            <div class="split-heading">
+              <h3>${side.label}</h3>
+              <a class="chip" href="${route(`regions/${region.id}`, {asOf:side.date})}"${chosen === side.date ? ' aria-current="date"' : ""}>${e(displayDate(side.date))}</a>
+            </div>
+            <dl class="change-rules">
+              ${side.rules.map(rule => `<div><dt><a href="${route(`regions/${region.id}`,{asOf:side.date,rule:rule.id})}">${e(rule.title)}</a></dt><dd>${e(rule.amount)}</dd></div>`).join("")}
+            </dl>
+          </div>`).join("")}
+        </div>
+      </details>`;
+    }).join("")}
+  </section>`;
+}
+
 export function regionsPage(catalog, region, asOf, today) {
-  const chosen = asOf || today;
   const detailed = region?.coverage === "detailed";
-  const activeRules = detailed ? catalog.rules.filter(rule => rule.region === region.id && appliesOn(rule, chosen)) : [];
+  const chosen = detailed && asOf ? asOf : today;
+  const regionRules = detailed ? catalog.rules.filter(rule => rule.region === region.id) : [];
+  const activeRules = regionRules.filter(rule => appliesOn(rule, chosen));
   return `<div class="shell subpage">
     ${region ? heading(`${region.name} 지역 기준`, region.summary, {label:"지역 기준",href:"#/regions"}) :
       heading("내 지역 기준", "권역을 선택해 교육청의 공식 인사자료를 찾으세요. 전남·광주는 조회 기준일에 따른 상세 해설도 제공합니다.")}
@@ -257,19 +293,20 @@ export function regionsPage(catalog, region, asOf, today) {
             ${catalog.regions.map(item => `<option value="${e(item.id)}"${item.id === region?.id ? " selected" : ""}>${e(item.name)}${item.coverage === "detailed" ? " (상세)" : ""}</option>`).join("")}
           </select>
         </div>
-        <div class="form-field"><label for="as-of">조회 기준일</label><input id="as-of" name="asOf" type="date" required min="1900-01-01" max="2100-12-31" value="${e(chosen)}"></div>
+        <div class="form-field region-date" id="region-date-field"${detailed ? "" : " hidden"}>
+          <label for="as-of">조회 기준일</label>
+          <input id="as-of" name="asOf" type="date" required min="1900-01-01" max="2100-12-31" value="${e(chosen)}"${detailed ? "" : " disabled"}>
+        </div>
         <button class="button primary" type="submit">이 기준 보기</button>
       </form>
-      ${detailed ? `${region.id === "jeonnam" ? `<nav class="chips" aria-label="전남 변경일 예시">
-        ${["2027-02-28","2027-03-01","2028-02-29","2028-03-01"].map(date => `<a class="chip" href="${route("regions/jeonnam",{asOf:date})}"${chosen === date ? ' aria-current="date"' : ""}>${e(displayDate(date))}</a>`).join("")}
-      </nav>` : ""}
+      ${detailed ? `${regionChanges(region, regionRules, chosen)}
       <section class="stack" aria-labelledby="region-rules">
         <h2 class="section-heading" id="region-rules">선택일에 확인할 기준</h2>
         ${chosen > today ? '<p class="note">미래 날짜입니다. 현재 공개된 판본 가운데 선택일이 적용 기간에 들어가는 기준을 보여줍니다.</p>' : ""}
         ${activeRules.length ? `<div class="two-column">${activeRules.map(rule => ruleCard(rule, catalog, today)).join("")}</div>` :
           '<p class="note">해당 연도의 기준은 위쪽 공식 원문에서 확인하세요.</p>'}
       </section>` : ""}
-      ${regionDirectory(catalog.regions, region, chosen)}
+      ${regionDirectory(catalog.regions, region, detailed ? chosen : "")}
     </div>
   </div>`;
 }
@@ -282,6 +319,27 @@ function searchParameters(params) {
   return { query, type, view };
 }
 
+const searchExamples = ["근평", "교감 자격연수", "장학사", "학폭 가산점", "전남 가산점"];
+
+function searchSuggestions(query, view = "") {
+  const terms = query ? ["교감 승진", "교감 자격연수", "장학사", "연구학교 가산점"] : searchExamples;
+  return terms.filter(term => normalizeSearch(term) !== normalizeSearch(query)).map(term =>
+    `<a class="chip" href="${route("search",{q:term,view})}">${e(term)}</a>`).join("");
+}
+
+function emptySearch(query, type, view) {
+  const videos = view === "videos";
+  const filtered = type !== "all" && !videos;
+  return `<div class="panel empty stack">
+    <h3>${videos ? "일치하는 영상이 없습니다." : "일치하는 자료를 찾지 못했습니다."}</h3>
+    ${filtered ? `<a class="standalone-link" href="${route("search",{q:query})}">자료 필터 초기화</a>` : ""}
+    <div class="stack">
+      <p class="compact">추천 검색어</p>
+      <nav class="chips" aria-label="추천 검색어">${searchSuggestions(query, videos ? view : "")}</nav>
+    </div>
+  </div>`;
+}
+
 export function searchVideoContent(catalog, status, params) {
   const { query, type, view } = searchParameters(params);
   const results = status === "ready"
@@ -291,7 +349,7 @@ export function searchVideoContent(catalog, status, params) {
   if (view === "videos") {
     const pageHref = number => route("search", { q:query, type:type === "all" ? "" : type, view, page:number > 1 ? number : "" });
     panel = results
-      ? videoList(results, pageHref, '<div class="panel empty"><p>일치하는 영상이 없습니다. 짧은 검색어로 다시 찾아보세요.</p></div>')
+      ? videoList(results, pageHref, emptySearch(query, type, view))
       : videoLoadStatus(status);
   }
   return { count:results?.count ?? (status === "error" ? "확인 불가" : "…"), panel };
@@ -312,15 +370,16 @@ export function searchPage(index, catalog, status, params) {
       </nav>
       ${view === "videos" ? `<section class="stack" aria-labelledby="video-results-title">
         <h2 class="section-heading" id="video-results-title" tabindex="-1">영상 검색 결과</h2>
+        ${type !== "all" ? `<div><a class="chip" href="${route("search",{q:query,view,page:params.get("page")})}">자료 필터 해제 · ${e(searchTypes[type])}</a></div>` : ""}
         <div class="stack" id="search-video-results">${video.panel}</div>
       </section>` : `<section class="stack" aria-labelledby="search-results">
         <h2 class="section-heading" id="search-results">자료 검색 결과</h2>
         ${results.length ? results.map(item => `<article class="result-item">
           <div class="result-title"><span class="status outline">${e(searchTypes[item.type])}</span></div>
           <a href="${e(item.href)}">${e(item.title)}</a><p>${e(item.summary)}</p>
-        </article>`).join("") : `<div class="panel empty"><h3>일치하는 자료를 찾지 못했습니다.</h3><p>짧은 단어로 다시 찾거나 자료 유형을 전체로 바꿔 보세요.</p></div>`}
+        </article>`).join("") : emptySearch(query, type, view)}
       </section>`}` : `<nav class="chips" aria-label="검색 예시">
-        ${["근평","교감 자격연수","장학사","학폭 가산점","전남 가산점"].map(term => `<a class="chip" href="${route("search",{q:term})}">${e(term)}</a>`).join("")}
+        ${searchSuggestions("")}
         <a class="chip" href="#/glossary">용어사전 열기</a>
       </nav>`}
     </div>
@@ -368,6 +427,7 @@ export function practiceOutput(mode, selected) {
 
 export function practicePage(catalog, mode, selected) {
   const config = practiceModes[mode];
+  const weights = new Map(practiceResult(mode, selected)?.rows.map(row => [row.index, row.weight]));
   return `<div class="shell subpage">
     ${heading("점수 구조 체험", "가상의 근무성적을 사용해 승진 평정의 기본점과 34%·33%·33% 계산을 살펴봅니다.")}
     <div class="stack">
@@ -389,10 +449,12 @@ export function practicePage(catalog, mode, selected) {
           <p class="detail-text">${mode === "vice" ? "최근 5개 학년도 중 3개를 골라 보세요." : "최근 3개 평정에 최근순으로 가중치를 적용합니다."} 선택한 학년도 중 가장 최근에 34%, 나머지에 각각 33%를 적용합니다.</p>
           ${mode === "vice" ? `<div class="practice-selection" id="practice-selection" role="status" aria-atomic="true">${practiceSelection(selected)}</div>` : ""}
           <fieldset class="checks"><legend class="sr-only">가상 근무성적 선택</legend>
-            ${config.years.map((score, index) => `<label class="check-row">
+            ${config.years.map((score, index) => `<${mode === "vice" ? "label" : "div"} class="check-row">
               ${mode === "vice" ? `<input type="checkbox" data-practice-index="${index}"${selected.includes(index) ? " checked" : ""}>` : ""}
-              <span>${yearLabel(index)}</span><strong>${score}점</strong>
-            </label>`).join("")}
+              <span class="check-year">${yearLabel(index)}</span>
+              <span class="check-weight" title="적용 가중치" data-practice-weight="${index}"${weights.has(index) ? "" : " hidden"}>${weights.has(index) ? `${weights.get(index)}%` : ""}</span>
+              <strong>${score}점</strong>
+            </${mode === "vice" ? "label" : "div"}>`).join("")}
           </fieldset>
           ${mode === "vice" ? '<button type="button" class="button" data-action="practice-reset">예제 초기화</button>' : ""}
         </section>
@@ -413,16 +475,18 @@ function videoCard(video) {
   const id = e(encodeURIComponent(video.id));
   return `<li class="video-card" data-topic="${e(video.topic)}">
     <article>
-      <h3><button class="video-link" type="button" aria-haspopup="dialog" data-play-video="${id}">
+      <h3><button class="video-link" type="button" aria-haspopup="dialog" data-play-video="${id}" aria-labelledby="video-title-${id}" aria-describedby="video-info-${id}">
         <span class="video-preview" aria-hidden="true">
           <img loading="lazy" decoding="async" referrerpolicy="no-referrer" width="320" height="180" alt="" src="https://i.ytimg.com/vi/${id}/mqdefault.jpg">
           <span class="video-play"></span>
           <span class="video-length">${e(video.duration)}</span>
         </span>
-        <span class="video-title-text">${e(video.title)}<span class="sr-only"> 재생</span></span>
+        <span class="video-copy">
+          <span class="video-title-text" id="video-title-${id}">${e(video.title)}<span class="sr-only"> 재생</span></span>
+          <span class="video-byline" id="video-info-${id}">${e(video.channel)}${video.publishedOn ? ` · <time datetime="${e(video.publishedOn)}">${e(displayDate(video.publishedOn))}</time>` : ""}<span class="sr-only"> · 재생 시간 ${e(video.duration)}</span></span>
+          <span class="video-category">${e(videoTopics[video.topic])} <span aria-hidden="true">·</span> ${e(video.context)}</span>
+        </span>
       </button></h3>
-      <p class="video-byline">${e(video.channel)}${video.publishedOn ? ` · <time datetime="${e(video.publishedOn)}">${e(displayDate(video.publishedOn))}</time>` : ""}<span class="sr-only"> · 재생 시간 ${e(video.duration)}</span></p>
-      <p class="video-category">${e(videoTopics[video.topic])} <span aria-hidden="true">·</span> ${e(video.context)}</p>
     </article>
   </li>`;
 }
