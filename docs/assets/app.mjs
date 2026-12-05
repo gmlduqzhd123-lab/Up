@@ -32,6 +32,27 @@ let videoEntryClosing = false;
 const calculatorDrafts = new Map();
 let videoTitleFrame = 0;
 
+function readCalculatorDraft(key) {
+  if (calculatorDrafts.has(key)) return calculatorDrafts.get(key);
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(key));
+    if (Array.isArray(draft?.exclusions)) return draft;
+  } catch {
+    // The form still works when browser storage is unavailable.
+  }
+}
+
+function saveCalculatorDraft(key, draft) {
+  if (draft) calculatorDrafts.set(key,draft);
+  else calculatorDrafts.delete(key);
+  try {
+    if (draft) sessionStorage.setItem(key,JSON.stringify(draft));
+    else sessionStorage.removeItem(key);
+  } catch {
+    // Keep the draft in memory for screen changes within this visit.
+  }
+}
+
 async function readJson(name) {
   const response = await fetch(new URL(`../data/${name}.json`, import.meta.url));
   if (!response.ok) throw new Error(`${name} HTTP ${response.status}`);
@@ -327,11 +348,16 @@ function render({ focus = false, focusId = "" } = {}) {
     refreshVideoTitles();
     document.fonts?.ready.then(scheduleVideoTitles);
   }
-  const calculatorRoute = renderedHash;
   if (section === "transfers" && segments[1] === "calculator") {
-    const restored = mountTransferCalculator(main, catalog, koreanToday, calculatorDrafts.get(calculatorRoute),
-      draft => calculatorDrafts.set(calculatorRoute, draft));
-    if (restored && focus) focusId ||= "transfer-calculator-result-title";
+    const form = main.querySelector("[data-transfer-calculator]");
+    if (form) {
+      const preset = [form.dataset.transferCalculator,form.elements.job.value,form.elements.school.value];
+      const key = `up-transfer-draft:v1:${JSON.stringify(preset)}`;
+      form.dataset.draftKey = key;
+      const restored = mountTransferCalculator(main,catalog,koreanToday,readCalculatorDraft(key),
+        draft => saveCalculatorDraft(key,draft));
+      if (restored && focus) focusId ||= "transfer-calculator-result-title";
+    }
   }
   const title = main.querySelector("[data-page-title]");
   document.title = segments.length && title ? `${title.textContent.trim()} | ${homeTitle}` : homeTitle;
@@ -383,6 +409,19 @@ function submitSearch(form, focusId = "") {
   const submittedView = values.get("view");
   const view = q && ["videos", "schools"].includes(submittedView) ? submittedView : "";
   navigate(makeRoute("search", { q, type: Object.hasOwn(searchTypes, type) && type !== "all" ? type : "", view }), focusId);
+}
+
+function updateSchoolFilter(form) {
+  const province = form.elements.province.value;
+  const regions = form.elements.set.selectedOptions[0]?.dataset.provinces;
+  const conflict = Boolean(province && regions && !regions.split("|").includes(province));
+  const notice = form.querySelector("[data-school-filter-conflict]");
+  notice.hidden = !conflict;
+  notice.querySelector("[role=status]").textContent = conflict
+    ? `선택한 판본에는 ${province} 자료가 없습니다. 판본이나 시·도를 바꿔 주세요.` : "";
+  notice.querySelector('[data-action="search-school-province"]').textContent = `${province}에서 조회 가능한 자료 보기`;
+  form.querySelector('button[type="submit"]').disabled = conflict;
+  return conflict;
 }
 
 function submitVideoSearch(form, focusId) {
@@ -499,6 +538,7 @@ main.addEventListener("submit", event => {
     navigate(makeRoute("transfers", {edition:edition.id, district:values.get("district"), asOf}), "transfer-rates-title");
   } else if (form.dataset.form === "transfer-schools") {
     event.preventDefault();
+    if (updateSchoolFilter(form)) return;
     const values = new FormData(form);
     const q = String(values.get("q") ?? "").trim().slice(0, 80);
     const choice = String(values.get("set") ?? "");
@@ -518,6 +558,8 @@ main.addEventListener("change", event => {
     submitSearch(control.form, "search-type");
   } else if (control.hasAttribute("data-video-filter")) {
     submitVideoSearch(control.form, "video-topic");
+  } else if (control.id === "transfer-school-set" || control.id === "transfer-school-province") {
+    updateSchoolFilter(control.form);
   } else if (control.id === "region-select") {
     const dateField = document.getElementById("region-date-field");
     if (!dateField) return;
@@ -560,6 +602,19 @@ main.addEventListener("click", event => {
     button.textContent = expanded ? "제목 접기" : "제목 펼치기";
   } else if (action === "share-page") {
     copyPageLink(button);
+  } else if (action === "edit-school-filters") {
+    const query = document.getElementById(button.getAttribute("aria-controls"));
+    query.focus({preventScroll:true});
+    query.scrollIntoView({block:"center"});
+  } else if (action === "clear-school-material" || action === "search-school-province") {
+    const form = button.form;
+    form.elements.set.value = "";
+    updateSchoolFilter(form);
+    if (action === "search-school-province") form.requestSubmit();
+    else form.elements.set.focus();
+  } else if (action === "reset-calculator") {
+    saveCalculatorDraft(button.form.dataset.draftKey,null);
+    render({focus:true,focusId:"transfer-calculator-job"});
   } else if (action === "retry") {
     init();
   } else if (action === "retry-videos") {

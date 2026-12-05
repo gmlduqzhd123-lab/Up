@@ -90,6 +90,65 @@ async function review(name, viewport, touch) {
     await page.getByText(/수록 범위 · 학교 인사급지 전남 유·초등/).waitFor();
     assert.equal(await page.getByLabel("시·도",{exact:true}).locator('option[value="서울"]').count(),1);
 
+    await open("#/transfers/schools?q="+encodeURIComponent("여수한려초교"));
+    const schoolForm = page.getByRole("form",{name:"학교별 인사 급지와 지정 이력 검색"});
+    const schoolQuery = schoolForm.getByRole("searchbox");
+    const schoolSubmit = schoolForm.getByRole("button",{name:"학교 검색",exact:true});
+    const province = schoolForm.getByLabel("시·도",{exact:true});
+    await page.getByRole("heading",{name:"여수한려",exact:true}).waitFor();
+    await page.getByText("검색어 여수한려초교",{exact:true}).waitFor();
+    await activate(page.getByRole("button",{name:"조건 수정",exact:true}));
+    assert.equal(await page.locator(":focus").getAttribute("id"),"transfer-school-query");
+    const queryBox = await schoolQuery.boundingBox();
+    assert.ok(queryBox.y >= 0 && queryBox.y + queryBox.height <= viewport.height);
+    await schoolQuery.fill("여수한례초");
+    await activate(schoolSubmit);
+    await activate(page.getByRole("link",{name:"여수한려초로 다시 검색",exact:true}));
+    await page.getByRole("heading",{name:"여수한려",exact:true}).waitFor();
+    assert.equal(await schoolQuery.inputValue(),"여수한려초");
+    await material.selectOption("jne-school-2027");
+    await province.selectOption("서울");
+    const conflict = schoolForm.getByText("선택한 판본에는 서울 자료가 없습니다. 판본이나 시·도를 바꿔 주세요.",{exact:true});
+    await conflict.waitFor();
+    assert.equal(await schoolSubmit.isDisabled(),true);
+    await conflict.scrollIntoViewIfNeeded();
+    await capture(page,name+"-school-filter-conflict");
+    await activate(schoolForm.getByRole("button",{name:"판본만 해제",exact:true}));
+    assert.equal(await material.inputValue(),"");
+    assert.equal(await province.inputValue(),"서울");
+    assert.equal(await schoolQuery.inputValue(),"여수한려초");
+    assert.equal(await schoolSubmit.isEnabled(),true);
+    await material.selectOption("jne-school-2027");
+    await activate(schoolForm.getByRole("button",{name:"서울에서 조회 가능한 자료 보기",exact:true}));
+    await page.getByRole("link",{name:"서울 교육청 자료 보기",exact:true}).waitFor();
+    assert.equal(await material.inputValue(),"");
+    assert.equal(await province.inputValue(),"서울");
+    await open("#/transfers/schools?set=jne-school-2027&province="+encodeURIComponent("서울"));
+    await conflict.waitFor();
+    await page.getByText("자료 판본과 시·도 조건을 수정하면 검색할 수 있습니다.",{exact:true}).waitFor();
+
+    await open("#/transfers/schools?q="+encodeURIComponent("경호초")+"&asOf=2027-04-01");
+    const school = page.locator(".school-record").filter({has:page.getByRole("heading",{name:"경호초등학교",exact:true})});
+    await school.getByRole("heading",{name:"교육지원청 관내 전보",exact:true}).waitFor();
+    await school.getByRole("heading",{name:"도서·벽지·접적 법정 지정",exact:true}).waitFor();
+    await school.getByRole("heading",{name:"농어촌·균형발전 지정 이력",exact:true}).waitFor();
+    const editions = school.locator(".school-purpose").filter({has:page.getByRole("heading",{name:"시·군 인사 급지",exact:true})});
+    await editions.getByText("전남 시·군 · 2027학년도",{exact:true}).waitFor();
+    const olderEdition = editions.getByText("전남 시·군 · 2026학년도",{exact:true});
+    assert.equal(await olderEdition.isVisible(),false);
+    const disclosure = editions.getByText("이전 판본 보기 (1개)",{exact:true});
+    await activate(disclosure);
+    await olderEdition.waitFor();
+    await capture(page,name+"-school-editions");
+    await activate(disclosure);
+    assert.equal(await olderEdition.isVisible(),false);
+
+    await open("#/search?q="+encodeURIComponent("여수한례초")+"&view=schools");
+    await activate(page.getByRole("link",{name:"여수한려초로 다시 검색",exact:true}));
+    await page.getByRole("heading",{name:"여수한려",exact:true}).waitFor();
+    await activate(page.getByRole("button",{name:"조건 수정",exact:true}));
+    assert.equal(await page.locator(":focus").getAttribute("id"),"search-query");
+
     await open("#/transfers/moves?local=yeosu-2027");
     await activate(page.getByText("전보 용어 바로 보기",{exact:true}));
     await page.getByText("내신",{exact:true}).waitFor();
@@ -154,6 +213,33 @@ async function review(name, viewport, touch) {
     await page.getByText("이 페이지 링크를 복사했습니다.",{exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),pageURL("#/transfers/calculator?local=yeosu-2027"));
 
+    await page.reload();
+    await form.getByText("이 탭에서 작성하던 입력을 불러왔습니다.",{exact:true}).waitFor();
+    assert.equal(await start.inputValue(),"2026-03-01");
+    assert.equal(await end.inputValue(),"2027-02-28");
+    assert.deepEqual(await form.getByLabel("제외 시작일",{exact:true}).evaluateAll(fields=>fields.map(field=>field.value)),
+      ["2026-09-01","2026-09-15"]);
+    assert.equal(await total.textContent(),"5.225점");
+    await capture(page,name+"-calculator-restored");
+    const freshTab = await context.newPage();
+    try {
+      await freshTab.goto(page.url());
+      const freshForm = freshTab.getByRole("form",{name:"여수 관내 전보 점수 입력"});
+      await freshForm.waitFor();
+      assert.equal(await freshForm.getByLabel("근무 시작일",{exact:true}).inputValue(),"");
+      assert.equal(await freshTab.locator("[data-calculator-score]").count(),0);
+    } finally {
+      await freshTab.close();
+    }
+    await activate(form.getByRole("button",{name:"입력 초기화",exact:true}));
+    assert.equal(await page.locator(":focus").getAttribute("id"),"transfer-calculator-job");
+    assert.equal(await form.getByLabel("근무 학교",{exact:true}).inputValue(),"여수한려");
+    await page.reload();
+    await form.waitFor();
+    assert.equal(await start.inputValue(),"");
+    assert.equal(await form.getByLabel("제외 시작일",{exact:true}).count(),0);
+    assert.equal(await total.count(),0);
+
     if (touch) {
       await open("#/videos");
       const reveal = page.getByRole("button",{name:"제목 펼치기",exact:true}).first();
@@ -173,7 +259,7 @@ async function review(name, viewport, touch) {
     }
 
     assert.deepEqual(errors,[]);
-    console.log(`${name} PASS · 조회 조건 이동, 학교와 질문형 검색, 링크 공유, 도움말, 날짜 오류, 제외 기간 계산${touch ? ", 모바일 제목 펼치기" : ", A4 한 쪽 인쇄"}`);
+    console.log(`${name} PASS · 계산기 복구·초기화·탭 분리, 검색 조건 충돌, 업무별 급지·이전 판본, 약칭·오타 검색, 조건 수정 및 기존 사용 흐름${touch ? ", 모바일 제목 펼치기" : ", A4 한 쪽 인쇄"}`);
   } finally {
     await context.close();
   }

@@ -33,7 +33,7 @@ export function gradeSelection(editions, params, today) {
 }
 
 function schoolTerm(value) {
-  return normalizeSearch(value).replace(/초등학교/g, "").replace(/초(?=[가-힣]+분교(?:장)?$)|초$/u, "").replace(/분교장|분교/g, "");
+  return normalizeSearch(value).replace(/초등학교/g, "").replace(/(?:초교|초)(?=[가-힣]+분교(?:장)?$|$)/u, "").replace(/분교장|분교/g, "");
 }
 
 function districtKey(name = "") {
@@ -97,6 +97,37 @@ function groupSchoolResults(matches) {
   return [...groups.values()];
 }
 
+export function schoolSetProvinces(sets) {
+  // 전국 법정 별표는 학교가 등재되지 않은 지역도 조회할 수 있다.
+  if (sets.some(set => set.kind === "islands")) return [];
+  return [...new Set(sets.flatMap(set => set.records.map(record => record.province)))];
+}
+
+function oneSchoolNameEdit(left, right) {
+  if (Math.abs(left.length - right.length) > 1) return false;
+  const [shorter, longer] = left.length <= right.length ? [left,right] : [right,left];
+  const first = [...longer].findIndex((letter, index) => letter !== shorter[index]);
+  return first >= 0 && longer.slice(first + 1) === shorter.slice(first + (left.length === right.length ? 1 : 0));
+}
+
+function schoolSuggestion(query, scoped) {
+  const input = schoolTerm(query);
+  if (input.length < 3 || !/^[가-힣]+$/u.test(input)) return "";
+  const candidates = new Map();
+  for (const {record} of scoped) {
+    const names = [record.name, ...(record.aliases ?? [])];
+    if (!names.some(name => oneSchoolNameEdit(input,schoolTerm(name)))) continue;
+    const id = JSON.stringify([record.province,districtKey(record.district),schoolTerm(record.name)]);
+    const standard = names.find(name => /(?:초등학교|초)$/u.test(name)) ??
+      (record.role === "elementary" && !/분교(?:장)?$/u.test(record.name) ? `${record.name}초` : "");
+    if (standard || !candidates.has(id)) {
+      candidates.set(id,(standard ?? record.name).replace(/초등학교$/u,"초"));
+    }
+    if (candidates.size > 1) return "";
+  }
+  return candidates.values().next().value ?? "";
+}
+
 export function schoolResults(archive, params, localRules = [], regions = []) {
   const q = (params.get("q") ?? "").trim().slice(0, 80);
   const allSets = [...localRules.map(localSchoolSet), ...archive.sets];
@@ -111,21 +142,24 @@ export function schoolResults(archive, params, localRules = [], regions = []) {
   const terms = lookup.split(/\s+/u).map(schoolTerm).filter(Boolean);
   const hasFilter = Boolean(q || setId || kind || province || district);
   const sets = allSets.filter(set => (!setId || set.id === setId) && (!kind || set.kind === kind));
-  const found = hasFilter ? sets.flatMap(set => set.records.filter(record => {
-    if (province && record.province !== province) return false;
-    if (districtFilter && districtKey(record.district) !== districtFilter) return false;
-    if (!q) return true;
+  const materialProvinces = schoolSetProvinces(sets);
+  const conflict = Boolean((setId || kind) && province && materialProvinces.length && !materialProvinces.includes(province));
+  const scoped = hasFilter && !conflict ? sets.flatMap(set => set.records.filter(record =>
+    (!province || record.province === province) && (!districtFilter || districtKey(record.district) === districtFilter),
+  ).map(record => ({set,record}))) : [];
+  const found = q ? scoped.filter(({record}) => {
     if (!terms.length) return false;
     const text = [record.name, ...(record.aliases ?? []), record.province, record.district, record.place,
       record.designation, record.grade ? `${record.grade}급지 ${record.grade}지역` : ""].map(value => schoolTerm(value ?? "")).join(" ");
     return terms.every(term => text.includes(term));
-  }).map(record => ({ set, record }))) : [];
+  }) : scoped;
   const groups = groupSchoolResults(found);
   const size = 15;
   const pages = Math.max(1, Math.ceil(groups.length / size));
   const page = Math.min(pages, Math.max(1, Number.parseInt(params.get("page"), 10) || 1));
   const visibleGroups = groups.slice((page - 1) * size, page * size);
-  return { q, lookup, setId, kind, provinces, province, district, allSets, hasFilter, count:groups.length, page, pages,
+  const suggestion = q && !groups.length ? schoolSuggestion(lookup,scoped) : "";
+  return { q, lookup, suggestion, setId, kind, provinces, province, district, allSets, hasFilter, conflict, count:groups.length, page, pages,
     groups:visibleGroups, items:visibleGroups.flat() };
 }
 

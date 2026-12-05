@@ -1,5 +1,5 @@
 import { appliesOn, dayBefore, isDate, ruleState } from "./model.mjs";
-import { gradeLabels, gradeSelection, schoolQueryRegion, schoolResults, transferCalculatorJobs, transferKinds, transferTabs } from "./transfer-model.mjs";
+import { gradeLabels, gradeSelection, schoolQueryRegion, schoolResults, schoolSetProvinces, transferCalculatorJobs, transferKinds, transferTabs } from "./transfer-model.mjs";
 import { calculatorPage } from "./transfer-calculator.mjs";
 import { calculatorRoute, options, referenceLink, references, sourceReviewed, time, transferContext, transferRoute } from "./transfer-ui.mjs";
 import { e, heading, route, ruleBadge, searchTypes, sharePageControl } from "./views.mjs";
@@ -192,7 +192,33 @@ function schoolScope(catalog, set, record, today) {
   </li>`;
 }
 
-function schoolCards(catalog, groups, today) {
+const schoolPurposes = {
+  local:"교육지원청 관내 전보",
+  grade:"시·군 인사 급지",
+  islands:"도서·벽지·접적 법정 지정",
+  rural:"농어촌·균형발전 지정 이력",
+};
+
+function schoolPurpose(catalog, kind, records, today, date) {
+  const dated = kind === "local" || kind === "grade";
+  const sorted = dated ? [...records].sort((a,b) => (b.set.from ?? "").localeCompare(a.set.from ?? "")) : records;
+  const primary = sorted.find(item => appliesOn(item.set,date)) ??
+    sorted.findLast(item => item.set.from > date) ?? sorted[0];
+  const visible = dated ? sorted.filter(item => item.set.id === primary.set.id) : sorted;
+  const other = dated ? sorted.filter(item => item.set.id !== primary.set.id) : [];
+  const otherLabel = other.every(item => item.set.from < primary.set.from) ? "이전 판본 보기"
+    : other.every(item => item.set.from > today) ? "시행 예정 판본 보기" : "다른 학년도 판본 보기";
+  const scopes = items => `<ul class="school-scopes">${items.map(item=>schoolScope(catalog,item.set,item.record,today)).join("")}</ul>`;
+  return `<li class="school-purpose">
+    <h4>${schoolPurposes[kind]}</h4>
+    ${scopes(visible)}
+    ${other.length ? `<details class="transfer-details school-other-editions">
+      <summary>${otherLabel} (${new Set(other.map(item=>item.set.id)).size}개)</summary>${scopes(other)}
+    </details>` : ""}
+  </li>`;
+}
+
+function schoolCards(catalog, groups, today, date = today) {
   return `<ul class="school-records">
     ${groups.map(group => {
       const {record} = group.find(({record}) => /(?:초등학교|분교장|유치원)$/u.test(record.name)) ?? group[0];
@@ -201,8 +227,11 @@ function schoolCards(catalog, groups, today) {
           <h3>${e(record.name)}</h3>
           <p class="compact">${e([record.province,record.district].filter(Boolean).join(" · "))}</p>
         </div>
-        <ul class="school-scopes" aria-label="적용 기준과 판본">
-          ${group.map(item => schoolScope(catalog, item.set, item.record, today)).join("")}
+        <ul class="school-purposes" aria-label="업무별 적용 기준">
+          ${Object.keys(schoolPurposes).map(kind => {
+            const records = group.filter(item=>item.set.kind === kind);
+            return records.length ? schoolPurpose(catalog,kind,records,today,date) : "";
+          }).join("")}
         </ul>
       </li>`;
     }).join("")}
@@ -223,9 +252,10 @@ function schoolCoverage(catalog, result) {
   return `<p class="compact">수록 범위 · 학교 인사급지 ${e(scopes.join("·") || "수록 지역")} 유·초등 및 별도 등록한 관내 기준. 농어촌·도서벽지는 해당 자료에 등재된 학교와 기관을 조회합니다.</p>`;
 }
 
-function schoolNoMatch(catalog, result) {
+function schoolNoMatch(catalog, result, suggestionHref) {
   const region = catalog.regions.find(item=>item.name === result.province) ?? schoolQueryRegion(result.lookup,catalog.regions);
-  return `<div class="panel empty stack"><p>선택한 자료에서 일치하는 학교를 찾지 못했습니다. 다른 판본이나 관할 교육청의 공식 자료를 확인하세요.</p>
+  return `<div class="panel empty stack"><p>선택한 자료에서 일치하는 학교를 찾지 못했습니다.</p>
+    ${result.suggestion ? `<div><a class="button primary" data-route-focus="${suggestionHref.focus}" href="${suggestionHref.url}">${e(result.suggestion)}로 다시 검색</a></div>` : ""}
     <div class="actions">
       <a class="button" href="${region ? route(`regions/${region.id}`) : "#/regions"}">${region ? `${e(region.name)} 교육청 자료 보기` : "전국 교육청 자료 보기"}</a>
       ${result.setId || result.kind || result.province || result.district ? `<a class="button" href="${transferRoute("schools",{q:result.q})}">필터 초기화</a>` : ""}
@@ -235,6 +265,13 @@ function schoolNoMatch(catalog, result) {
 
 function schoolQueryFeedback(result) {
   return result.lookup !== result.q ? `<p class="compact">학교명 ‘${e(result.lookup)}’ 기준으로 검색했습니다.</p>` : "";
+}
+
+function schoolResultControls(result, inputId) {
+  return `<div class="school-result-controls actions">
+    ${result.q ? `<p class="compact">검색어 <strong>${e(result.q)}</strong></p>` : ""}
+    <button class="button" type="button" data-action="edit-school-filters" aria-controls="${inputId}">조건 수정</button>
+  </div>`;
 }
 
 export function integratedSchoolSearch(catalog, archive, status, params, today) {
@@ -257,14 +294,26 @@ export function integratedSchoolSearch(catalog, archive, status, params, today) 
   const fullHref = page => route("search",{q,view:"schools",page:page > 1 ? page : ""});
   return {
     count:result.count,
-    panel:`<div class="split-heading">${heading}
+    panel:`<div class="split-heading school-results-heading">${heading}
       <a class="button" href="${schoolView ? indexHref : fullHref(1)}">${schoolView ? "학년도·지역 필터로 검색" : "학교 검색 결과 모두 보기"}</a>
     </div>
+    ${schoolView ? schoolResultControls(result,"search-query") : ""}
     ${schoolQueryFeedback(result)}
     ${schoolView ? schoolCoverage(catalog,result) + sharePageControl() : ""}
-    ${result.count ? schoolCards(catalog,schoolView ? result.groups : result.groups.slice(0,2),today) : schoolNoMatch(catalog,result)}
+    ${result.count ? schoolCards(catalog,schoolView ? result.groups : result.groups.slice(0,2),today) : schoolNoMatch(catalog,result,{
+      url:route("search",{q:result.suggestion,type,view:"schools"}), focus:"integrated-school-title",
+    })}
     ${schoolView ? schoolPagination(result,fullHref,"integrated-school-title") : ""}`,
   };
+}
+
+function schoolMaterialOptions(allSets, selected) {
+  const materials = [
+    ["","모든 자료",[]],
+    ...Object.entries(transferKinds).map(([kind,label])=>[`kind:${kind}`,`${label} 전체`,allSets.filter(set=>set.kind === kind)]),
+    ...allSets.map(set=>[set.id,set.label,[set]]),
+  ];
+  return materials.map(([value,label,sets])=>`<option value="${e(value)}" data-provinces="${e(schoolSetProvinces(sets).join("|"))}"${value === selected ? " selected" : ""}>${e(label)}</option>`).join("");
 }
 
 function schoolsPage(catalog, archive, status, params, today) {
@@ -275,7 +324,7 @@ function schoolsPage(catalog, archive, status, params, today) {
   </section>`;
   if (!archive) return '<p class="panel" role="status">학교별 자료를 불러오는 중입니다.</p>';
   const result = schoolResults(archive, params, catalog.transfers.localRules,catalog.regions);
-  const { q, setId, kind, provinces, province, district, allSets, hasFilter, groups, count } = result;
+  const { q, setId, kind, provinces, province, district, allSets, hasFilter, conflict, groups, count } = result;
   const context = transferContext(catalog,params,today);
   const pagination = number => transferRoute("schools", {q, set:setId, kind, province, district, asOf:context.date, page:number > 1 ? number : ""});
   const activeSets = allSets.filter(set => (!setId || set.id === setId) && (!kind || set.kind === kind));
@@ -284,32 +333,44 @@ function schoolsPage(catalog, archive, status, params, today) {
     <form class="panel transfer-school-form" data-form="transfer-schools" aria-label="학교별 인사 급지와 지정 이력 검색">
       <div class="form-field"><label for="transfer-school-query">학교명 또는 시·군</label>
         <input type="search" id="transfer-school-query" name="q" autocomplete="off" maxlength="80" enterkeyhint="search" placeholder="예: 여수한려초, 가거도초" value="${e(q)}"></div>
-      <div class="form-field"><label for="transfer-school-set">자료 판본</label><select id="transfer-school-set" name="set">
-        ${options([["","모든 자료"], ...Object.entries(transferKinds).map(([key, label]) => [`kind:${key}`, `${label} 전체`]),
-          ...allSets.map(set => [set.id,set.label])], setId || (kind ? `kind:${kind}` : ""))}
+      <div class="form-field"><label for="transfer-school-set">자료 판본</label><select id="transfer-school-set" name="set" aria-describedby="school-filter-message">
+        ${schoolMaterialOptions(allSets,setId || (kind ? `kind:${kind}` : ""))}
       </select></div>
-      <div class="form-field"><label for="transfer-school-province">시·도</label><select id="transfer-school-province" name="province">
+      <div class="form-field"><label for="transfer-school-province">시·도</label><select id="transfer-school-province" name="province" aria-describedby="school-filter-message">
         ${options([["","전국"], ...provinces.map(name => [name, name])], province)}
       </select></div>
       <input type="hidden" name="previousProvince" value="${e(province)}">
       <input type="hidden" name="district" value="${e(district)}">
       <input type="hidden" name="asOf" value="${e(context.date)}">
-      <button type="submit" class="button primary">학교 검색</button>
+      <button type="submit" class="button primary"${conflict ? " disabled" : ""}>학교 검색</button>
+      <div class="school-filter-conflict warning stack" data-school-filter-conflict${conflict ? "" : " hidden"}>
+        <p id="school-filter-message" role="status">${conflict ? `선택한 판본에는 ${e(province)} 자료가 없습니다. 판본이나 시·도를 바꿔 주세요.` : ""}</p>
+        <div class="actions">
+          <button class="button" type="button" data-action="clear-school-material">판본만 해제</button>
+          <button class="button" type="button" data-action="search-school-province">${e(province)}에서 조회 가능한 자료 보기</button>
+        </div>
+      </div>
       <div class="stack school-filter-context">
-        ${scopeLabel ? `<p class="compact">조회 조건 · ${e(scopeLabel)}${context.date ? ` · ${time(context.date)} 기준` : ""}</p>` : ""}
+        ${scopeLabel || context.date ? `<p class="compact">조회 조건${scopeLabel ? ` · ${e(scopeLabel)}` : ""}${context.date ? ` · ${time(context.date)} 기준` : ""}</p>` : ""}
         ${district ? `<a class="standalone-link" href="${transferRoute("schools",{q,set:setId,kind,province,asOf:context.date})}">시·군 조건 지우기</a>` : ""}
         ${schoolCoverage(catalog,result)}
       </div>
     </form>
-    <div class="split-heading">
-      <h2 class="section-heading" id="transfer-school-title" tabindex="-1">학교별 조회 결과</h2>
-      ${hasFilter ? `<p class="compact" role="status">${count}건</p>` : ""}
+    <div class="split-heading school-results-heading">
+      <div class="school-results-title">
+        <h2 class="section-heading" id="transfer-school-title" tabindex="-1">학교별 조회 결과</h2>
+        ${hasFilter && !conflict ? `<p class="compact" role="status">${count}건</p>` : ""}
+      </div>
+      ${hasFilter ? schoolResultControls(result,"transfer-school-query") : ""}
     </div>
     ${sharePageControl()}
     ${schoolQueryFeedback(result)}
     ${hasFilter ? "" : `<p class="note">학교명을 입력하거나 아래 자료에서 학교 목록을 열어 보세요.</p>`}
-    ${hasFilter && !count ? schoolNoMatch(catalog,result) : ""}
-    ${groups.length ? schoolCards(catalog,groups,today) : ""}
+    ${conflict ? '<p class="note">자료 판본과 시·도 조건을 수정하면 검색할 수 있습니다.</p>' : ""}
+    ${hasFilter && !count && !conflict ? schoolNoMatch(catalog,result,{
+      url:transferRoute("schools",{q:result.suggestion,set:setId,kind,province,district,asOf:context.date}), focus:"transfer-school-title",
+    }) : ""}
+    ${groups.length ? schoolCards(catalog,groups,today,context.date || today) : ""}
     ${schoolPagination(result,pagination,"transfer-school-title")}
     <div class="panel stack">
       <h3>학교별 자료와 수록 범위</h3>

@@ -532,9 +532,11 @@ async function checkTransfer(page, touch, label) {
   const scopes = schools.locator(".school-scope");
   assert.equal(await scopes.count(), 3);
   assert.match(await scopes.first().textContent(), /여수 관내 · 2027학년도.*관내 나c급지.*0\.10점/s);
-  assert.match(await scopes.nth(1).textContent(), /전남 시·군 · 2027학년도.*b급지/s);
-  assert.match(await scopes.last().textContent(), /전남 시·군 · 2026학년도.*b급지/s);
-  assert.match(await scopes.nth(1).getByRole("link").getAttribute("href"), /#page=4$/);
+  const grade2027 = scopes.filter({hasText:"전남 시·군 · 2027학년도"});
+  const grade2026 = scopes.filter({hasText:"전남 시·군 · 2026학년도"});
+  assert.match(await grade2027.textContent(), /b급지/);
+  assert.match(await grade2026.textContent(), /b급지/);
+  assert.match(await grade2027.locator("a").getAttribute("href"), /#page=4$/);
   await page.reload();
   await schools.first().waitFor();
   assert.equal(await search.inputValue(), "여수한려초등학교");

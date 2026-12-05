@@ -305,6 +305,33 @@ test("지역 기준일과 학교 판본의 조회 조건을 이어받고 다른 
   assert.equal(context({region:"seoul"}).edition,undefined);
 });
 
+test("학교 자료의 시·도 충돌과 전국 별표의 미등재 지역을 구분한다", () => {
+  const regions = data("regions").regions;
+  const find = params => schoolResults(archive,new URLSearchParams(params),transfers.localRules,regions);
+  assert.equal(find({set:"jne-school-2027",province:"서울"}).conflict,true);
+  assert.equal(find({kind:"local",province:"서울"}).conflict,true);
+  assert.equal(find({set:"jne-school-2027",province:"전남",q:"여수한려초"}).count,1);
+  const national = find({set:"kr-islands-2026",province:"서울"});
+  assert.equal(national.conflict,false);
+  assert.equal(national.count,0);
+});
+
+test("초교 약칭을 인식하고 조회 범위에 학교명 오타 후보가 한 곳일 때 제안한다", () => {
+  const regions = data("regions").regions;
+  const find = params => schoolResults(archive,new URLSearchParams(params),transfers.localRules,regions);
+  assert.equal(find({q:"여수한려초교 몇 급지?"}).count,1);
+  assert.equal(find({q:"돌산초교두라분교장"}).count,1);
+  const typo = find({q:"여수한례초",province:"전남",district:"여수"});
+  assert.equal(typo.count,0);
+  assert.equal(typo.suggestion,"여수한려초");
+  assert.equal(find({q:"여수한례초",province:"전남",district:"목포"}).suggestion,"");
+  const fixture = {sets:[{id:"sample",kind:"grade",records:[
+    {name:"학교비초",province:"전남",district:"나주"},
+    {name:"학교미초",province:"전남",district:"나주"},
+  ]}]};
+  assert.equal(schoolResults(fixture,new URLSearchParams({q:"학교기초"})).suggestion,"");
+});
+
 test("선택한 검색 유형이 비어 있을 때만 다른 유형의 결과로 연결한다", () => {
   const params = new URLSearchParams({q:"교감 자격연수",view:"schools"});
   assert.match(searchAlternatives(params,{documents:5,schools:0,videos:13}),/자료 5건 보기.*영상 13건 보기/s);

@@ -46,6 +46,7 @@ export function calculatorPage(catalog, params, today) {
     </div>
     <div class="two-column transfer-calculator-layout">
       <form class="panel stack transfer-calculator-form" data-transfer-calculator="${e(rule.id)}" aria-label="여수 관내 전보 점수 입력">
+        <p class="compact" data-draft-restored role="status" hidden>이 탭에서 작성하던 입력을 불러왔습니다.</p>
         <div class="form-field"><label for="transfer-calculator-job">직종</label>
           <select id="transfer-calculator-job" name="job" required>
             ${options(transferCalculatorJobs.map(item => [item.id,item.label]), job.id)}
@@ -100,7 +101,10 @@ export function calculatorPage(catalog, params, today) {
             <p class="compact" id="transfer-bonus-help">제13조 제6항에서 인정받은 점수를 합산해 입력합니다. 상한은 ${rule.calculator.bonusLimit}점입니다.</p>
           </div>
         </details>
-        <button class="button primary" type="submit">전보 점수 계산</button>
+        <div class="actions transfer-calculator-actions">
+          <button class="button primary" type="submit">전보 점수 계산</button>
+          <button class="button" type="button" data-action="reset-calculator">입력 초기화</button>
+        </div>
       </form>
       <section class="panel stack score-card transfer-calculator-result" aria-labelledby="transfer-calculator-result-title">
         <h3 id="transfer-calculator-result-title" tabindex="-1">계산 결과</h3>
@@ -343,6 +347,7 @@ export function mountTransferCalculator(scope, catalog, today, draft, save) {
   }
 
   if (draft) {
+    form.querySelector("[data-draft-restored]").hidden = false;
     job.value = draft.job;
     schoolQuery.value = draft.schoolQuery;
     updateSchools();
@@ -355,7 +360,7 @@ export function mountTransferCalculator(scope, catalog, today, draft, save) {
     end.value = draft.end;
     bonus.value = draft.bonus;
     bonusDetails.open = draft.bonusOpen;
-    exclusionList.innerHTML = draft.exclusions.map(row => exclusionRow(++rowId, row)).join("");
+    exclusionList.innerHTML = draft.exclusions.map(row => exclusionRow(++rowId, row ?? {})).join("");
   }
   updateHistory();
   updatePeriods();
