@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-qr-url="https://gmlduqzhd123-lab.github.io/Up/" data-qr-name="초등승진 대백과">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +9,16 @@
   <meta property="og:title" content="초등승진 대백과">
   <meta property="og:description" content="신규 교사를 위한 초등 승진 길잡이. 지역별 공식 기준과 가상 점수 체험을 한곳에서 만나보세요.">
   <meta property="og:url" content="https://gmlduqzhd123-lab.github.io/Up/">
-  <meta property="og:image" content="https://gmlduqzhd123-lab.github.io/Up/assets/guidebook.webp">
+  <meta property="og:image" content="https://gmlduqzhd123-lab.github.io/Up/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://gmlduqzhd123-lab.github.io/Up/og-image.jpg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="승진 대백과">
+  <script defer src="ys-install.js"></script>
+  <script defer src="ys-qr.js"></script>
   <title>초등승진 대백과</title>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="assets/style.css">
@@ -30,9 +39,13 @@
         <a href="#/professional" data-nav="professional">교육전문직</a>
         <a href="#/videos" data-nav="videos">참조영상</a>
       </nav>
+      <div class="header-tools">
+      <button type="button" class="header-search ys-btn" data-ys-install>📲 <span class="ys-wide">앱 </span>설치</button>
+      <button type="button" class="header-search ys-btn" data-qr aria-label="QR 코드로 접속">📱 QR</button>
       <a class="header-search" href="#/search" data-nav="search" aria-label="통합검색">
         <span class="ui-icon" data-icon="search" aria-hidden="true"></span><span class="search-label">검색</span>
       </a>
+      </div>
     </div>
   </header>
   <main id="main-content" tabindex="-1" aria-busy="true">
@@ -58,7 +71,9 @@
     <div class="shell footer-inner">
       <div class="footer-brand">초등승진 대백과</div>
       <div class="footer-meta"><span id="review-date"></span><a href="#/sources">출처 및 적용 기준</a></div>
+      <p class="ys-credit">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></p>
     </div>
   </footer>
+  <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));</script>
 </body>
 </html>

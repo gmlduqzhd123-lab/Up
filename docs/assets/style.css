@@ -315,3 +315,20 @@ body:has(.video-dialog[open]) { overflow: hidden; }
   .reference-row { grid-template-columns: 1fr; }
   .region-filters { grid-template-columns: 1fr; }
 }
+
+/* 엽쌤 공통: 설치·QR 버튼, 하단 문구 */
+.header-tools { display: flex; align-items: center; gap: .4rem; }
+.ys-btn { background: none; font: inherit; font-size: .88rem; font-weight: 750; cursor: pointer; white-space: nowrap; }
+.ys-credit { flex-basis: 100%; margin: .4rem 0 0; font-size: .82rem; color: var(--muted); }
+.ys-credit a { color: inherit; }
+@media (max-width: 44rem) {
+  .header-tools { grid-row: 1; grid-column: 2; gap: .3rem; }
+  .header-tools .header-search { grid-row: auto; grid-column: auto; }
+  .ys-wide { display: none; }
+  .ys-btn { padding-inline: .55rem; font-size: .82rem; }
+}
+@media (max-width: 25rem) {
+  .header-tools .search-label { display: none; }
+  .header-tools .header-search { padding-inline: .5rem; }
+  .sitebar { column-gap: .4rem; }
+}
