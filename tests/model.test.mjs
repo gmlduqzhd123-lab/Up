@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { appliesOn, dayBefore, isDate, makeSearchIndex, parseRoute, practiceModes, practiceResult, search, todayInKorea, videoResults, videoTopics } from "../docs/assets/model.mjs";
+import { appliesOn, dayBefore, isDate, makeSearchIndex, parseRoute, practiceModes, practiceResult, search, todayInKorea, videoCollections, videoFilter, videoResults, videoTopics } from "../docs/assets/model.mjs";
 
 const documents = await Promise.all(["sources", "guides", "regions", "rules", "professional", "videos"].map(async name =>
   JSON.parse(await readFile(new URL(`../docs/data/${name}.json`, import.meta.url), "utf8")),
@@ -149,9 +149,9 @@ test("약칭, 띄어쓰기, 권역 필터와 판본 링크를 검색한다", () 
   assert.deepEqual(search(index, "일치하지않는단어"), []);
 });
 
-test("참조영상 100개가 중복 없이 주제에 연결되고 검색과 페이지 이동이 맞는다", () => {
-  assert.equal(catalog.videos.length, 100);
-  assert.equal(new Set(catalog.videos.map(video => video.id)).size, 100);
+test("참조영상은 분야별 100개씩 중복 없이 연결되고 검색과 페이지 이동이 맞는다", () => {
+  assert.equal(catalog.videos.length, 200);
+  assert.equal(new Set(catalog.videos.map(video => video.id)).size, catalog.videos.length);
   assert.ok(isDate(catalog.checkedOn));
   for (const video of catalog.videos) {
     assert.match(video.id, /^[A-Za-z0-9_-]{11}$/);
@@ -165,8 +165,19 @@ test("참조영상 100개가 중복 없이 주제에 연결되고 검색과 페�
   }
   assert.equal(videoResults(catalog.videos, "", "", 1).items.length, 12);
   const last = videoResults(catalog.videos, "", "", 1000);
-  assert.equal(last.page, 9);
-  assert.deepEqual(last.items, catalog.videos.slice(96));
+  assert.equal(last.page, 17);
+  assert.deepEqual(last.items, catalog.videos.slice(192));
+  for (const [collection,{topics}] of Object.entries(videoCollections)) {
+    const result = videoResults(catalog.videos, "", "", 1, collection);
+    assert.equal(result.count, 100);
+    assert.equal(result.pages, 9);
+    assert.ok(result.items.every(video => Object.hasOwn(topics,video.topic)));
+  }
+  assert.deepEqual(videoFilter("professional", "leadership"), {collection:"professional",topic:""});
+  assert.deepEqual(videoFilter("__proto__", "pro-officer"), {collection:"",topic:"pro-officer"});
+  const supervisor = videoResults(catalog.videos,"장학관","pro-supervisor",1,"professional");
+  assert.ok(supervisor.count > 0);
+  assert.ok(supervisor.items.every(video=>video.topic === "pro-supervisor"));
   assert.ok(videoResults(catalog.videos, "교감 자격연수", "leadership", 1).count > 0);
   assert.deepEqual(videoResults(catalog.videos, "교감자격연수", "", 1), videoResults(catalog.videos, "교감 자격연수", "", 1));
   assert.deepEqual(videoResults(catalog.videos, "교감 되려면", "", 1), videoResults(catalog.videos, "교감 승진", "", 1));

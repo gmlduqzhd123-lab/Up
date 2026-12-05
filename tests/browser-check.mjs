@@ -13,6 +13,8 @@ const axePath = process.env.AXE_MODULE;
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, headless: true });
 const phone = { viewport:{width:390,height:844}, deviceScaleFactor:2, isMobile:true, hasTouch:true };
 const homeHeading = "초등교사 승진과 교육전문직 전직";
+const fullVideoCount = 200;
+const fullVideoPages = Math.ceil(fullVideoCount / 12);
 const iframeApi = "https://www.youtube.com/iframe_api";
 const embedPattern = "https://www.youtube-nocookie.com/embed/**";
 const playerFixture = `
@@ -288,7 +290,7 @@ async function checkProfile(label, options, touch) {
     const upperPager = page.getByRole("navigation", { name:"영상 목록 상단 페이지 이동" });
     const lowerPager = page.getByRole("navigation", { name:"영상 목록 하단 페이지 이동" });
     const nextAtTop = upperPager.getByRole("link", { name:"다음 페이지" });
-    assert.equal(await count.textContent(), "100개");
+    assert.equal(await count.textContent(), `${fullVideoCount}개`);
     assert.equal(await cards.count(), 12);
     if (touch) {
       const listBounds = await page.locator(".video-grid").boundingBox();
@@ -344,26 +346,26 @@ async function checkProfile(label, options, touch) {
     assert.ok(await first.evaluate(button => document.activeElement === button));
     assert.equal(page.url(), catalogUrl);
     await choose(nextAtTop, touch);
-    await upperPager.getByText("2 / 9쪽", { exact:true }).waitFor();
+    await upperPager.getByText(`2 / ${fullVideoPages}쪽`, { exact:true }).waitFor();
     assert.equal(await page.locator(":focus").getAttribute("id"), "video-results-title");
     assert.notEqual(await first.getAttribute("data-play-video"), firstId);
     if (!touch) {
       await choose(upperPager.getByRole("link", { name:"이전 페이지" }), touch);
       const visited = new Set();
-      for (let pageNumber = 1; pageNumber <= 9; pageNumber++) {
-        await upperPager.getByText(`${pageNumber} / 9쪽`, { exact:true }).waitFor();
+      for (let pageNumber = 1; pageNumber <= fullVideoPages; pageNumber++) {
+        await upperPager.getByText(`${pageNumber} / ${fullVideoPages}쪽`, { exact:true }).waitFor();
         const ids = await cards.getByRole("button", {name:/재생$/}).evaluateAll(buttons => buttons.map(button => button.dataset.playVideo));
-        assert.equal(ids.length, pageNumber === 9 ? 4 : 12);
+        assert.equal(ids.length, Math.min(12, fullVideoCount - (pageNumber - 1) * 12));
         for (const id of ids) {
           assert.match(id, /^[\w-]{11}$/);
           assert.ok(!visited.has(id), id);
           visited.add(id);
         }
-        if (pageNumber < 9) {
+        if (pageNumber < fullVideoPages) {
           await choose(nextAtTop, touch);
         }
       }
-      assert.equal(visited.size, 100);
+      assert.equal(visited.size, fullVideoCount);
     }
     await page.getByRole("searchbox", { name:"영상 검색" }).fill("승진");
     await page.getByLabel("영상 주제").selectOption("promotion");
@@ -411,8 +413,8 @@ async function checkProfile(label, options, touch) {
     await page.getByText("조건에 맞는 영상이 없습니다.").waitFor();
     assert.equal(await count.textContent(), "0개");
     await choose(page.getByRole("link", { name:"모든 영상 보기" }), touch);
-    await page.getByText("100개", { exact:true }).waitFor();
-    assert.equal(await count.textContent(), "100개");
+    await page.getByText(`${fullVideoCount}개`, { exact:true }).waitFor();
+    assert.equal(await count.textContent(), `${fullVideoCount}개`);
 
     await chooseHeader(page, "통합검색", touch);
     await pageIs(page, "통합검색");
@@ -848,7 +850,7 @@ async function extraChecks() {
   await videosFailure.getByRole("link", { name:"영상 13", exact:true }).waitFor();
   await videosFailure.getByRole("link", { name:"참조영상", exact:true }).click();
   await videosFailure.getByRole("heading", { name:"영상 목록" }).waitFor();
-  assert.equal(await videosFailure.locator("#video-count").textContent(), "100개");
+  assert.equal(await videosFailure.locator("#video-count").textContent(), `${fullVideoCount}개`);
   assert.ok(await videosFailure.evaluate(() => !window.legacyStorageAccessed));
   await videosFailure.close();
 

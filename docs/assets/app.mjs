@@ -1,4 +1,4 @@
-import { appliesOn, displayDate, isDate, makeRoute, makeSearchIndex, parseRoute, practiceModes, practiceResult, todayInKorea, videoTopics } from "./model.mjs";
+import { appliesOn, displayDate, isDate, makeRoute, makeSearchIndex, parseRoute, practiceModes, practiceResult, todayInKorea, videoFilter } from "./model.mjs";
 import { glossaryPage, guidePage, home, noticePage, practiceOutput, practicePage, practiceSelection, professionalPage, regionsPage, searchAlternatives, searchPage, searchTypes, searchVideoContent, sourcesPage, videosPage } from "./views.mjs";
 import { closeVideo, showVideo } from "./video-player.mjs";
 import { transferTabs } from "./transfer-model.mjs";
@@ -432,8 +432,8 @@ function updateSchoolFilter(form) {
 function submitVideoSearch(form, focusId) {
   const values = new FormData(form);
   const q = String(values.get("q") ?? "").trim().slice(0, 80);
-  const topic = values.get("topic");
-  navigate(makeRoute("videos", { q, topic: Object.hasOwn(videoTopics, topic) ? topic : "" }), focusId);
+  const filter = videoFilter(values.get("collection"), values.get("topic"));
+  navigate(makeRoute("videos", { q, ...filter }), focusId);
 }
 
 function closeSiteMenu() {

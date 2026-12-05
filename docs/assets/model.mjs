@@ -1,9 +1,34 @@
-export const videoTopics = {
-  promotion: "승진·평정",
-  leadership: "자격연수·관리직",
-  research: "연구실적·연구학교",
-  records: "가산점·인사 실무",
+export const videoCollections = {
+  promotion: {
+    label: "교원 승진",
+    topics: {
+      promotion: "승진·평정",
+      leadership: "자격연수·관리직",
+      research: "연구실적·연구학교",
+      records: "가산점·인사 실무",
+    },
+  },
+  professional: {
+    label: "교육전문직 전직",
+    topics: {
+      "pro-selection": "지원·선발",
+      "pro-writing": "정책논술·기획",
+      "pro-interview": "면접·현장평가",
+      "pro-experience": "합격·전직 경험",
+      "pro-officer": "장학사·교육연구사 직무",
+      "pro-supervisor": "장학관·교육연구관 직무",
+      "pro-support": "학교 지원·장학 실무",
+    },
+  },
 };
+
+export const videoTopics = Object.assign({}, ...Object.values(videoCollections).map(entry => entry.topics));
+
+export function videoFilter(collection, topic) {
+  const validCollection = Object.hasOwn(videoCollections, collection) ? collection : "";
+  const topics = validCollection ? videoCollections[validCollection].topics : videoTopics;
+  return { collection:validCollection, topic:Object.hasOwn(topics, topic) ? topic : "" };
+}
 
 export const practiceModes = {
   vice: {
@@ -183,10 +208,12 @@ export function search(index, query, type = "all") {
     .map(row => row.item);
 }
 
-export function videoResults(videos, query, topic, requestedPage) {
+export function videoResults(videos, query, requestedTopic, requestedPage, requestedCollection = "") {
   const terms = searchTerms(query);
+  const { collection, topic } = videoFilter(requestedCollection, requestedTopic);
   const filtered = videos.filter(video => {
     if (topic && video.topic !== topic) return false;
+    if (collection && !Object.hasOwn(videoCollections[collection].topics, video.topic)) return false;
     const text = normalizeSearch([video.title, video.channel, video.context, videoTopics[video.topic]].join(" "));
     return matchesQuery(text, terms);
   });

@@ -1,4 +1,4 @@
-import { appliesOn, dayBefore, displayDate, makeRoute, normalizeSearch, practiceModes, practiceResult, ruleState, search, shorterQuestion, videoResults, videoTopics } from "./model.mjs";
+import { appliesOn, dayBefore, displayDate, makeRoute, normalizeSearch, practiceModes, practiceResult, ruleState, search, shorterQuestion, videoCollections, videoFilter, videoResults, videoTopics } from "./model.mjs";
 
 const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const e = value => String(value ?? "").replace(/[&<>"']/g, char => escapes[char]);
@@ -168,6 +168,7 @@ export function professionalPage(catalog, guide, regionId) {
     ${landing ? `<div class="actions professional-actions">
       <a class="button primary" href="#/professional/qualifications">법정 자격 확인</a>
       <a class="button" href="#/professional/regions">지역별 전형 찾기</a>
+      <a class="button" href="${route("videos",{collection:"professional"})}">전직 영상 보기</a>
     </div>` : ""}
     <div class="guide-layout">
       <nav class="guide-nav" aria-label="교육전문직 안내 주제">
@@ -176,7 +177,6 @@ export function professionalPage(catalog, guide, regionId) {
       <div class="stack">
         ${guide.id === "regions" ? professionalDirectory(catalog, regionId) : ""}
         ${guide.blocks.map(block => guideBlock(block, catalog, qualifications)).join("")}
-        ${landing ? `<div><a class="standalone-link" href="${route("videos",{topic:"leadership",q:"교육전문직"})}">관련 영상 보기</a></div>` : ""}
         <p class="compact">교육전문직 자료 확인 ${e(displayDate(catalog.professionalReviewedOn))}</p>
       </div>
     </div>
@@ -573,41 +573,54 @@ function videoList({ items, page, pages }, pageHref, empty) {
 }
 
 export function videosPage(catalog, status, params) {
-  const pageHeading = heading("참조영상", "승진 제도부터 자격연수, 교원 연구대회와 가산점 실무까지 주제별로 찾아보세요.");
+  const pageHeading = heading("참조영상", "교원 승진과 교육전문직 전직 영상을 주제별로 찾아보세요.");
   if (status !== "ready") {
     return `<div class="shell subpage">${pageHeading}${videoLoadStatus(status)}</div>`;
   }
   const q = (params.get("q") ?? "").slice(0, 80);
-  const requestedTopic = params.get("topic");
-  const topic = Object.hasOwn(videoTopics, requestedTopic) ? requestedTopic : "";
-  const results = videoResults(catalog.videos, q, topic, Number.parseInt(params.get("page"), 10));
-  const pageHref = number => route("videos", { q, topic, page: number > 1 ? number : "" });
+  const filter = videoFilter(params.get("collection"), params.get("topic"));
+  const { collection, topic } = filter;
+  const topics = collection ? videoCollections[collection].topics : videoTopics;
+  const professional = collection === "professional" || Object.hasOwn(videoCollections.professional.topics, topic);
+  const [guideHref, guideLabel] = !professional ? ["#/regions", "지역별 공식 기준"]
+    : topic === "pro-supervisor" ? ["#/professional/supervisor", "장학관·교육연구관 전직 기준"]
+    : ["#/professional/regions", "지역별 교육전문직 전형"];
+  const collections = [["", {label:"전체 영상", topics:videoTopics}], ...Object.entries(videoCollections)];
+  const counts = Object.fromEntries(collections.map(([id, group]) => [id,
+    catalog.videos.filter(video => Object.hasOwn(group.topics, video.topic)).length,
+  ]));
+  const results = videoResults(catalog.videos, q, topic, Number.parseInt(params.get("page"), 10), collection);
+  const pageHref = number => route("videos", { q, ...filter, page: number > 1 ? number : "" });
   return `<div class="shell subpage">
     ${pageHeading}
     <div class="stack">
+      <nav class="chips video-collections" aria-label="영상 분야">
+        ${collections.map(([id, group]) => `<a class="chip" id="video-collection-${id || "all"}" data-route-focus="video-collection-${id || "all"}" href="${route("videos",{q, collection:id})}"${collection === id ? ' aria-current="page"' : ""}>${e(group.label)} <span class="video-collection-count">${counts[id]}</span></a>`).join("")}
+      </nav>
       <form class="panel video-filters" data-form="videos" aria-label="참조영상 검색">
         <div class="form-field">
           <label for="video-query">영상 검색</label>
-          <input type="search" id="video-query" name="q" maxlength="80" enterkeyhint="search" autocomplete="off" value="${e(q)}" placeholder="교감 자격연수, 교육자료전">
+          <input type="search" id="video-query" name="q" maxlength="80" enterkeyhint="search" autocomplete="off" value="${e(q)}" placeholder="${collection === "professional" ? "장학사, 정책논술" : "교감 자격연수, 장학사"}">
         </div>
         <div class="form-field">
           <label for="video-topic">영상 주제</label>
           <select id="video-topic" name="topic" data-video-filter>
             <option value="">모든 주제</option>
-            ${Object.entries(videoTopics).map(([id, title]) => `<option value="${id}"${topic === id ? " selected" : ""}>${e(title)}</option>`).join("")}
+            ${Object.entries(topics).map(([id, title]) => `<option value="${id}"${topic === id ? " selected" : ""}>${e(title)}</option>`).join("")}
           </select>
         </div>
+        <input type="hidden" name="collection" value="${e(collection)}">
         <button type="submit" class="button primary">검색</button>
       </form>
-      <p class="compact video-guidance">영상은 게시 당시의 사례나 설명을 담고 있습니다. 현재 배점과 인정 요건은 <a href="#/regions">지역별 공식 기준</a>에서 확인하세요.</p>
+      <p class="compact video-guidance">영상은 게시 당시의 사례와 설명을 담고 있습니다. 현재 적용 기준은 <a href="${guideHref}">${guideLabel}</a>에서 확인하세요.</p>
       <section class="stack" aria-labelledby="video-results-title">
         <div class="split-heading">
           <h2 class="section-heading" id="video-results-title" tabindex="-1">영상 목록</h2>
-          <p class="compact" role="status"><strong id="video-count">${results.count}개</strong>${q || topic ? ` / 전체 ${catalog.videos.length}개` : ""}</p>
+          <p class="compact" role="status"><strong id="video-count">${results.count}개</strong>${q || topic ? ` / ${collection ? `${e(videoCollections[collection].label)} ` : "전체 "}${counts[collection]}개` : ""}</p>
         </div>
-        ${videoList(results, pageHref, '<div class="panel empty"><p>조건에 맞는 영상이 없습니다.</p><a class="standalone-link" href="#/videos">모든 영상 보기</a></div>')}
+        ${videoList(results, pageHref, `<div class="panel empty"><p>조건에 맞는 영상이 없습니다.</p><a class="standalone-link" href="${route("videos",{collection})}">${collection ? "이 분야의 모든 영상 보기" : "모든 영상 보기"}</a></div>`)}
       </section>
-      <p class="compact">YouTube 공개 링크 확인 ${e(displayDate(catalog.checkedOn))}</p>
+      <p class="compact">영상 목록 업데이트 ${e(displayDate(catalog.checkedOn))}</p>
     </div>
   </div>`;
 }

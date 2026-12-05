@@ -451,6 +451,39 @@ async function review(name, viewport, touch) {
     assert.equal(await form.getByLabel("제외 시작일",{exact:true}).count(),0);
     assert.equal(await total.count(),0);
 
+    await open("#/professional");
+    await activate(page.getByRole("link",{name:"전직 영상 보기",exact:true}));
+    const collections = page.getByRole("navigation",{name:"영상 분야"});
+    const professionalVideos = collections.getByRole("link",{name:"교육전문직 전직 100",exact:true});
+    await professionalVideos.waitFor();
+    assert.equal(await professionalVideos.getAttribute("aria-current"),"page");
+    assert.equal(await page.locator("#video-count").textContent(),"100개");
+    await page.getByRole("navigation",{name:"영상 목록 상단 페이지 이동"}).getByText("1 / 9쪽",{exact:true}).waitFor();
+    const videoTopic = page.getByLabel("영상 주제",{exact:true});
+    assert.equal(await videoTopic.locator('option[value="records"]').count(),0);
+    await videoTopic.selectOption("pro-supervisor");
+    await page.getByRole("link",{name:"장학관·교육연구관 전직 기준",exact:true}).waitFor();
+    await videoTopic.selectOption("pro-officer");
+    await page.locator('.video-card[data-topic="pro-officer"]').first().waitFor();
+    const videoQuery = page.getByRole("searchbox",{name:"영상 검색",exact:true});
+    await videoQuery.fill("방과후학교");
+    await activate(page.getByRole("form",{name:"참조영상 검색"}).getByRole("button",{name:"검색",exact:true}));
+    const ministryVideo = page.locator('[data-play-video="EwVFLog1HEE"]');
+    await ministryVideo.waitFor();
+    await page.reload();
+    await ministryVideo.waitFor();
+    assert.equal(await videoTopic.inputValue(),"pro-officer");
+    assert.equal(await videoQuery.inputValue(),"방과후학교");
+    assert.equal(await professionalVideos.getAttribute("aria-current"),"page");
+    await activate(collections.getByRole("link",{name:"교원 승진 100",exact:true}));
+    await collections.locator('#video-collection-promotion[aria-current="page"]').waitFor();
+    assert.equal(await videoQuery.inputValue(),"방과후학교");
+    assert.equal(await videoTopic.locator('option[value="pro-officer"]').count(),0);
+    await page.goBack();
+    await ministryVideo.waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
+    await capture(page,name+"-professional-video-filter");
+
     if (touch) {
       await open("#/videos");
       const reveal = page.getByRole("button",{name:"제목 펼치기",exact:true}).first();
@@ -470,7 +503,7 @@ async function review(name, viewport, touch) {
     }
 
     assert.deepEqual(errors,[]);
-    console.log(`${name} PASS · 급지 변동표, 내신서 작성과 여수 서식 5, 기존 비교·학교 검색·전보 계산${touch ? ", 모바일 제목 펼치기" : ", A4 한 쪽 인쇄"}`);
+    console.log(`${name} PASS · 교육전문직 영상 분류, 급지 변동표, 내신서 작성과 여수 서식 5, 기존 비교·학교 검색·전보 계산${touch ? ", 모바일 제목 펼치기" : ", A4 한 쪽 인쇄"}`);
   } finally {
     await context.close();
   }
