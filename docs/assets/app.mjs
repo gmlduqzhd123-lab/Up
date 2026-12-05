@@ -1,15 +1,20 @@
-import { displayDate, isDate, makeRoute, makeSearchIndex, parseRoute, practiceModes, practiceResult, todayInKorea, videoTopics } from "./model.mjs";
-import { glossaryPage, guidePage, home, noticePage, practiceOutput, practicePage, practiceSelection, professionalPage, regionsPage, searchPage, searchTypes, searchVideoContent, sourcesPage, videosPage } from "./views.mjs";
+import { appliesOn, displayDate, isDate, makeRoute, makeSearchIndex, parseRoute, practiceModes, practiceResult, todayInKorea, videoTopics } from "./model.mjs";
+import { glossaryPage, guidePage, home, noticePage, practiceOutput, practicePage, practiceSelection, professionalPage, regionsPage, searchAlternatives, searchPage, searchTypes, searchVideoContent, sourcesPage, videosPage } from "./views.mjs";
 import { closeVideo, showVideo } from "./video-player.mjs";
 import { transferTabs } from "./transfer-model.mjs";
 import { mountTransferCalculator } from "./transfer-calculator.mjs";
 import { integratedSchoolSearch, transferPage } from "./transfer-views.mjs";
+import { transferContext } from "./transfer-ui.mjs";
 
 const main = document.querySelector("#main-content");
 const sitebar = document.querySelector(".sitebar");
 const menuToggle = document.querySelector(".menu-toggle");
 const utilities = document.querySelector(".header-utilities");
 const videoDialog = document.querySelector("#video-player");
+const offlineStatus = document.querySelector("#offline-status");
+const regionNav = document.querySelector('[data-nav="regions"]');
+const transferNav = document.querySelector('[data-nav="transfers"]');
+const compactVideoLayout = matchMedia("(max-width: 34rem)");
 const resultSelector = ".video-card [data-play-video], .result-item > a, .school-record a";
 const homeTitle = "초등승진 대백과";
 const koreanToday = todayInKorea();
@@ -25,6 +30,7 @@ let loading = false;
 let renderedHash;
 let videoEntryClosing = false;
 const calculatorDrafts = new Map();
+let videoTitleFrame = 0;
 
 async function readJson(name) {
   const response = await fetch(new URL(`../data/${name}.json`, import.meta.url));
@@ -55,9 +61,11 @@ async function loadVideos() {
     const panel = document.getElementById("search-video-results");
     if (panel) {
       panel.innerHTML = content.panel;
+      refreshVideoTitles();
       restoreResultPosition();
       restoreVideoEntry();
     }
+    refreshSearchAlternatives(params);
   }
 }
 
@@ -87,6 +95,7 @@ async function loadSchools() {
       panel.hidden = !school.panel;
       if (school.panel) restoreResultPosition();
     }
+    refreshSearchAlternatives(params);
   }
 }
 
@@ -111,7 +120,7 @@ async function init() {
     catalog = { ...sourceData, ...guides, ...regions, ...rules, ...professional, transfers, sources, sourceById, regionById };
     searchIndex = makeSearchIndex(catalog, koreanToday);
 
-    document.querySelector("#review-date").textContent = `자료 확인 ${displayDate(catalog.reviewedOn)}`;
+    document.querySelector("#review-date").textContent = `공통 자료 확인 ${displayDate(catalog.reviewedOn)}`;
     render();
   } catch (error) {
     console.error("승진 대백과 자료 로딩 오류", error);
@@ -221,6 +230,82 @@ function restoreVideoEntry() {
   }
 }
 
+function refreshSearchAlternatives(params) {
+  const container = document.getElementById("search-alternatives");
+  if (!container) return;
+  const markup = searchAlternatives(params,{
+    documents:Number(container.dataset.documentsCount),
+    schools:Number(document.getElementById("search-school-count")?.textContent),
+    videos:Number(document.getElementById("search-video-count")?.textContent),
+  });
+  const focusedHref = container.contains(document.activeElement) ? document.activeElement.getAttribute("href") : "";
+  container.innerHTML = markup;
+  container.hidden = !markup;
+  if (focusedHref) [...container.querySelectorAll("a")].find(link=>link.getAttribute("href") === focusedHref)?.focus({preventScroll:true});
+}
+
+function refreshVideoTitles() {
+  const anchor = document.activeElement?.closest(".video-card");
+  const offset = anchor?.getBoundingClientRect().top;
+  const controls = [...main.querySelectorAll(".video-card")].map(card => {
+    const title = card.querySelector(".video-title-text");
+    const collapsed = !card.classList.contains("video-title-expanded");
+    return {
+      element:card.querySelector(".video-title-actions"),
+      hidden:!compactVideoLayout.matches || (collapsed && title.scrollHeight <= title.clientHeight + 1),
+    };
+  });
+  for (const {element,hidden} of controls) element.hidden = hidden;
+  if (anchor) window.scrollBy(0,anchor.getBoundingClientRect().top - offset);
+}
+
+function scheduleVideoTitles() {
+  if (videoTitleFrame) return;
+  videoTitleFrame = requestAnimationFrame(() => {
+    videoTitleFrame = 0;
+    refreshVideoTitles();
+  });
+}
+
+function updateSectionLinks(segments, params) {
+  const region = segments[0] === "regions" ? catalog.regionById.get(segments[1]) : null;
+  const asOf = isDate(params.get("asOf")) ? params.get("asOf") : region?.coverage === "detailed" ? koreanToday : "";
+  transferNav.href = makeRoute("transfers",region ? {region:region.id,asOf} : {});
+  const carried = segments[0] === "transfers" ? transferContext(catalog,params,koreanToday) : null;
+  regionNav.href = carried?.region && (carried.edition || params.has("region") || params.has("province"))
+    ? makeRoute(`regions/${carried.region.id}`,{asOf:carried.date})
+    : makeRoute("regions");
+}
+
+function updateOfflineStatus() {
+  if (offlineStatus) offlineStatus.hidden = navigator.onLine;
+}
+
+async function copyPageLink(button) {
+  const state = button.closest(".page-share");
+  const status = state.querySelector("[data-share-status]");
+  const fallback = state.querySelector("[data-share-fallback]");
+  const url = new URL(window.location.href);
+  url.search = "";
+  const {segments, params} = parseRoute(url.hash);
+  if (segments[0] === "transfers" && segments[1] === "calculator") {
+    const local = catalog.transfers.localRules.find(rule=>rule.id === params.get("local") && rule.calculator)?.id;
+    url.hash = makeRoute("transfers/calculator",{local});
+  }
+  try {
+    await navigator.clipboard.writeText(url.href);
+    status.textContent = "이 페이지 링크를 복사했습니다.";
+    fallback.hidden = true;
+  } catch {
+    const address = fallback.querySelector("input");
+    address.value = url.href;
+    fallback.hidden = false;
+    address.focus();
+    address.select();
+    status.textContent = "주소가 선택되었습니다. 브라우저의 복사 명령을 사용하세요.";
+  }
+}
+
 function render({ focus = false, focusId = "" } = {}) {
   if (!catalog) return;
   if (window.location.hash === "#/learning") window.history.replaceState(null, "", makeRoute("videos"));
@@ -232,11 +317,16 @@ function render({ focus = false, focusId = "" } = {}) {
     (segments[0] === "search" && params.get("q")?.trim());
   if (segments.length <= 2 && needsSchools && schoolStatus === "idle") loadSchools();
   const section = segments[0] === "glossary" ? "guide" : segments[0];
+  updateSectionLinks(segments,params);
   for (const link of document.querySelectorAll("[data-nav]")) {
     if (link.dataset.nav === section) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
   main.innerHTML = contentFor(segments, params);
+  if (main.querySelector(".video-card")) {
+    refreshVideoTitles();
+    document.fonts?.ready.then(scheduleVideoTitles);
+  }
   const calculatorRoute = renderedHash;
   if (section === "transfers" && segments[1] === "calculator") {
     const restored = mountTransferCalculator(main, catalog, koreanToday, calculatorDrafts.get(calculatorRoute),
@@ -402,14 +492,23 @@ main.addEventListener("submit", event => {
   } else if (form.dataset.form === "transfer-grades") {
     event.preventDefault();
     const values = new FormData(form);
-    navigate(makeRoute("transfers", {edition:values.get("edition"), district:values.get("district")}), "transfer-rates-title");
+    const edition = catalog.transfers.gradeEditions.find(item=>item.id === values.get("edition"));
+    if (!edition) return;
+    const previousDate = values.get("asOf");
+    const asOf = appliesOn(edition,previousDate) ? previousDate : edition.from;
+    navigate(makeRoute("transfers", {edition:edition.id, district:values.get("district"), asOf}), "transfer-rates-title");
   } else if (form.dataset.form === "transfer-schools") {
     event.preventDefault();
     const values = new FormData(form);
     const q = String(values.get("q") ?? "").trim().slice(0, 80);
     const choice = String(values.get("set") ?? "");
     const kind = choice.startsWith("kind:") ? choice.slice(5) : "";
-    navigate(makeRoute("transfers/schools", {q, set:kind ? "" : choice, kind, province:values.get("province")}), "transfer-school-title");
+    const province = values.get("province");
+    const district = province === values.get("previousProvince") ? values.get("district") : "";
+    const edition = catalog.transfers.gradeEditions.find(item=>item.schoolSet === choice);
+    const prev = values.get("asOf");
+    const asOf = edition ? (appliesOn(edition,prev) ? prev : edition.from) : "";
+    navigate(makeRoute("transfers/schools", {q, set:kind ? "" : choice, kind, province, district, asOf}), "transfer-school-title");
   }
 });
 
@@ -455,6 +554,12 @@ main.addEventListener("click", event => {
       history.pushState({ ...history.state, videoOverlay }, "");
       showVideo(video, button);
     }
+  } else if (action === "video-title-toggle") {
+    const expanded = button.closest(".video-card").classList.toggle("video-title-expanded");
+    button.setAttribute("aria-expanded",String(expanded));
+    button.textContent = expanded ? "제목 접기" : "제목 펼치기";
+  } else if (action === "share-page") {
+    copyPageLink(button);
   } else if (action === "retry") {
     init();
   } else if (action === "retry-videos") {
@@ -473,4 +578,8 @@ main.addEventListener("click", event => {
 });
 
 history.scrollRestoration = "manual";
+window.addEventListener("resize",scheduleVideoTitles);
+window.addEventListener("online",updateOfflineStatus);
+window.addEventListener("offline",updateOfflineStatus);
+updateOfflineStatus();
 init();

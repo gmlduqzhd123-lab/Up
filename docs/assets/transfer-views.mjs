@@ -1,14 +1,26 @@
-import { dayBefore, ruleState } from "./model.mjs";
-import { gradeLabels, gradeSelection, schoolResults, transferCalculatorJobs, transferKinds, transferTabs } from "./transfer-model.mjs";
+import { appliesOn, dayBefore, isDate, ruleState } from "./model.mjs";
+import { gradeLabels, gradeSelection, schoolQueryRegion, schoolResults, transferCalculatorJobs, transferKinds, transferTabs } from "./transfer-model.mjs";
 import { calculatorPage } from "./transfer-calculator.mjs";
-import { calculatorRoute, options, referenceLink, references, time, transferRoute } from "./transfer-ui.mjs";
-import { e, heading, route, ruleBadge, searchTypes } from "./views.mjs";
+import { calculatorRoute, options, referenceLink, references, sourceReviewed, time, transferContext, transferRoute } from "./transfer-ui.mjs";
+import { e, heading, route, ruleBadge, searchTypes, sharePageControl } from "./views.mjs";
 
 function gradePage(catalog, params, today) {
-  const { editions, edition, districts, district } = gradeSelection(catalog.transfers.gradeEditions, params, today);
+  const context = transferContext(catalog,params,today);
+  const requested = params.get("asOf");
+  const available = catalog.transfers.gradeEditions.filter(edition => !context.region || edition.region === context.region.id);
+  const supported = available.length > 0;
+  const { editions, edition, districts, district } = gradeSelection(supported ? available : catalog.transfers.gradeEditions, params, today);
+  if (!supported) return `<section class="panel stack" aria-labelledby="transfer-rates-title">
+    <h2 class="section-heading" id="transfer-rates-title" tabindex="-1">${e(context.region.name)} 인사 자료</h2>
+    <p>이 화면에는 ${e(catalog.regionById.get(edition.region).name)} 시·군 인사급지의 월배점이 수록돼 있습니다. ${e(context.region.name)} 자료는 교육청 공식 게시처에서 확인할 수 있습니다.</p>
+    <div class="actions"><a class="button primary" href="${route(`regions/${context.region.id}`,{asOf:context.date})}">${e(context.region.name)} 교육청 자료 보기</a>
+      <a class="button" href="${transferRoute("grades")}">전남 인사급지 보기</a></div>
+    ${sharePageControl()}
+  </section>`;
   const found = edition.rows.filter(row => !district || row.districts.includes(district));
   const limits = edition.limits.filter(row => !district || row.districts.includes(district));
-  const schoolHref = transferRoute("schools", {set:edition.schoolSet, q:district});
+  const province = catalog.regionById.get(edition.region).name;
+  const schoolHref = transferRoute("schools", {set:edition.schoolSet, province, district, asOf:context.date});
   const multiRegion = editions.some(item => item.region !== edition.region);
   const localRules = (catalog.transfers.localRules ?? []).filter(rule => rule.year === edition.year &&
     rule.province === catalog.regionById.get(edition.region).name && (!district || district === rule.district));
@@ -20,6 +32,7 @@ function gradePage(catalog, params, today) {
       <div class="form-field"><label for="transfer-district">시·군</label><select name="district" id="transfer-district">
         ${options([["", "전체 시·군"], ...districts.map(name => [name, name])], district)}
       </select></div>
+      <input type="hidden" name="asOf" value="${e(context.date)}">
       <button type="submit" class="button primary">월배점 보기</button>
     </form>
     <div class="panel transfer-summary">
@@ -27,11 +40,15 @@ function gradePage(catalog, params, today) {
         <div class="rule-tags">${ruleBadge(ruleState(edition, today))}<span class="compact">${e(edition.scope)}</span></div>
         <h2 class="section-heading" id="transfer-rates-title" tabindex="-1">${e(district || catalog.regionById.get(edition.region).name)} 인사 급지 월배점</h2>
         <p class="compact">${time(edition.from)} 시행${edition.until ? ` · ${time(dayBefore(edition.until))}까지의 학년도 기준` : ""}</p>
+        <p class="compact">조회 조건 · ${e(province)}${district ? ` · ${e(district)}` : ""} · ${e(edition.year)}학년도${context.date ? ` · ${time(context.date)} 기준` : ""}</p>
+        ${isDate(requested) && !appliesOn(edition,requested) ? `<p class="note">${time(requested)}에 해당하는 수록 판본을 선택할 수 없어 위 학년도 표를 표시합니다.</p>` : ""}
+        <p class="compact">${sourceReviewed(catalog,edition.reference.sourceId)}</p>
       </div>
       <div class="actions">
         <a class="button" href="${schoolHref}">이 학년도 학교 급지 검색</a>
         ${localRules.map(rule => `<a class="button" href="${transferRoute("moves",{local:rule.id})}">${e(rule.district)} 관내 전보 기준</a>`).join("")}
       </div>
+      ${sharePageControl()}
     </div>
     <details class="panel transfer-details">
       <summary>인사권역과 근속상한연한</summary>
@@ -170,6 +187,7 @@ function schoolScope(catalog, set, record, today) {
         ${set.calculator && !record.status ? `<a href="${calculatorRoute(set.id,{job:record.role,school:record.schoolId})}">이 학교 전보 점수 계산</a>` : ""}
         </div><p class="compact">공고문 PDF ${e(record.page)}쪽(인쇄 ${e(record.printedPage)}쪽)</p>`
       : referenceLink(catalog,{sourceId:set.sourceId,page:record.page,label:`원문 PDF ${record.page}쪽`})}
+      <p class="compact">${set.from ? `${time(set.from)} 시행 · ` : ""}${sourceReviewed(catalog,set.sourceId)}</p>
     </div>
   </li>`;
 }
@@ -177,7 +195,7 @@ function schoolScope(catalog, set, record, today) {
 function schoolCards(catalog, groups, today) {
   return `<ul class="school-records">
     ${groups.map(group => {
-      const {record} = group[0];
+      const {record} = group.find(({record}) => /(?:초등학교|분교장|유치원)$/u.test(record.name)) ?? group[0];
       return `<li class="panel school-record stack">
         <div>
           <h3>${e(record.name)}</h3>
@@ -199,6 +217,26 @@ function schoolPagination({page, pages}, href, focusId) {
   </nav>` : "";
 }
 
+function schoolCoverage(catalog, result) {
+  const scopes = [...new Set(result.allSets.filter(set=>set.kind === "grade")
+    .flatMap(set=>set.records.map(record=>record.province)))];
+  return `<p class="compact">수록 범위 · 학교 인사급지 ${e(scopes.join("·") || "수록 지역")} 유·초등 및 별도 등록한 관내 기준. 농어촌·도서벽지는 해당 자료에 등재된 학교와 기관을 조회합니다.</p>`;
+}
+
+function schoolNoMatch(catalog, result) {
+  const region = catalog.regions.find(item=>item.name === result.province) ?? schoolQueryRegion(result.lookup,catalog.regions);
+  return `<div class="panel empty stack"><p>선택한 자료에서 일치하는 학교를 찾지 못했습니다. 다른 판본이나 관할 교육청의 공식 자료를 확인하세요.</p>
+    <div class="actions">
+      <a class="button" href="${region ? route(`regions/${region.id}`) : "#/regions"}">${region ? `${e(region.name)} 교육청 자료 보기` : "전국 교육청 자료 보기"}</a>
+      ${result.setId || result.kind || result.province || result.district ? `<a class="button" href="${transferRoute("schools",{q:result.q})}">필터 초기화</a>` : ""}
+    </div>
+  </div>`;
+}
+
+function schoolQueryFeedback(result) {
+  return result.lookup !== result.q ? `<p class="compact">학교명 ‘${e(result.lookup)}’ 기준으로 검색했습니다.</p>` : "";
+}
+
 export function integratedSchoolSearch(catalog, archive, status, params, today) {
   const q = (params.get("q") ?? "").slice(0,80).trim();
   const schoolView = params.get("view") === "schools";
@@ -210,7 +248,7 @@ export function integratedSchoolSearch(catalog, archive, status, params, today) 
       <div><button type="button" class="button" data-action="retry-schools">학교 자료 다시 불러오기</button></div></div>` : "",
   };
   if (!archive) return {count:"…", panel:schoolView ? `${heading}<p class="panel" role="status">학교 자료를 불러오는 중입니다.</p>` : ""};
-  const result = schoolResults(archive,new URLSearchParams({q,page:schoolView ? params.get("page") ?? "" : ""}),catalog.transfers.localRules);
+  const result = schoolResults(archive,new URLSearchParams({q,page:schoolView ? params.get("page") ?? "" : ""}),catalog.transfers.localRules,catalog.regions);
   const type = params.get("type");
   if (!schoolView && (!result.count || params.get("view") === "videos" || (type !== "all" && Object.hasOwn(searchTypes,type)))) {
     return {count:result.count, panel:""};
@@ -222,8 +260,9 @@ export function integratedSchoolSearch(catalog, archive, status, params, today) 
     panel:`<div class="split-heading">${heading}
       <a class="button" href="${schoolView ? indexHref : fullHref(1)}">${schoolView ? "학년도·지역 필터로 검색" : "학교 검색 결과 모두 보기"}</a>
     </div>
-    ${result.count ? schoolCards(catalog,schoolView ? result.groups : result.groups.slice(0,2),today)
-      : '<p class="panel">일치하는 학교가 없습니다. 학교명 일부로 다시 검색해 보세요.</p>'}
+    ${schoolQueryFeedback(result)}
+    ${schoolView ? schoolCoverage(catalog,result) + sharePageControl() : ""}
+    ${result.count ? schoolCards(catalog,schoolView ? result.groups : result.groups.slice(0,2),today) : schoolNoMatch(catalog,result)}
     ${schoolView ? schoolPagination(result,fullHref,"integrated-school-title") : ""}`,
   };
 }
@@ -235,10 +274,12 @@ function schoolsPage(catalog, archive, status, params, today) {
     ${references(catalog, [{sourceId:"move-school27"}, {sourceId:catalog.transfers.islands.nationalSource}, {sourceId:"move-rural25"}])}
   </section>`;
   if (!archive) return '<p class="panel" role="status">학교별 자료를 불러오는 중입니다.</p>';
-  const result = schoolResults(archive, params, catalog.transfers.localRules);
-  const { q, setId, kind, provinces, province, allSets, hasFilter, groups, count } = result;
-  const pagination = number => transferRoute("schools", {q, set:setId, kind, province, page:number > 1 ? number : ""});
+  const result = schoolResults(archive, params, catalog.transfers.localRules,catalog.regions);
+  const { q, setId, kind, provinces, province, district, allSets, hasFilter, groups, count } = result;
+  const context = transferContext(catalog,params,today);
+  const pagination = number => transferRoute("schools", {q, set:setId, kind, province, district, asOf:context.date, page:number > 1 ? number : ""});
   const activeSets = allSets.filter(set => (!setId || set.id === setId) && (!kind || set.kind === kind));
+  const scopeLabel = [province,district,setId ? activeSets[0]?.label : transferKinds[kind]].filter(Boolean).join(" · ");
   return `<section class="stack" aria-labelledby="transfer-school-title">
     <form class="panel transfer-school-form" data-form="transfer-schools" aria-label="학교별 인사 급지와 지정 이력 검색">
       <div class="form-field"><label for="transfer-school-query">학교명 또는 시·군</label>
@@ -250,15 +291,24 @@ function schoolsPage(catalog, archive, status, params, today) {
       <div class="form-field"><label for="transfer-school-province">시·도</label><select id="transfer-school-province" name="province">
         ${options([["","전국"], ...provinces.map(name => [name, name])], province)}
       </select></div>
+      <input type="hidden" name="previousProvince" value="${e(province)}">
+      <input type="hidden" name="district" value="${e(district)}">
+      <input type="hidden" name="asOf" value="${e(context.date)}">
       <button type="submit" class="button primary">학교 검색</button>
+      <div class="stack school-filter-context">
+        ${scopeLabel ? `<p class="compact">조회 조건 · ${e(scopeLabel)}${context.date ? ` · ${time(context.date)} 기준` : ""}</p>` : ""}
+        ${district ? `<a class="standalone-link" href="${transferRoute("schools",{q,set:setId,kind,province,asOf:context.date})}">시·군 조건 지우기</a>` : ""}
+        ${schoolCoverage(catalog,result)}
+      </div>
     </form>
     <div class="split-heading">
       <h2 class="section-heading" id="transfer-school-title" tabindex="-1">학교별 조회 결과</h2>
       ${hasFilter ? `<p class="compact" role="status">${count}건</p>` : ""}
     </div>
+    ${sharePageControl()}
+    ${schoolQueryFeedback(result)}
     ${hasFilter ? "" : `<p class="note">학교명을 입력하거나 아래 자료에서 학교 목록을 열어 보세요.</p>`}
-    ${hasFilter && !count ? `<div class="panel empty stack"><p>선택 조건에 맞는 학교가 없습니다. 학교명 일부로 검색하거나 자료 판본을 바꿔 보세요.</p>
-      ${setId || kind || province ? `<div><a class="button" href="${transferRoute("schools",{q})}">필터 초기화</a></div>` : ""}</div>` : ""}
+    ${hasFilter && !count ? schoolNoMatch(catalog,result) : ""}
     ${groups.length ? schoolCards(catalog,groups,today) : ""}
     ${schoolPagination(result,pagination,"transfer-school-title")}
     <div class="panel stack">
@@ -284,13 +334,14 @@ function localMovesPage(catalog, rule, params, today) {
       <div class="stack">
         <div class="rule-tags">${ruleBadge(ruleState(rule,today))}<span class="compact">${e(rule.scope)}</span></div>
         <h2 class="section-heading" id="transfer-local-title" tabindex="-1">${e(rule.year)}학년도 ${e(rule.district)} 관내 전보</h2>
-        <p class="compact">${time(rule.from)} 시행${source.noticeNo ? ` · ${e(source.noticeNo)}` : ""}</p>
+        <p class="compact">${time(rule.from)} 시행${source.noticeNo ? ` · ${e(source.noticeNo)}` : ""} · ${sourceReviewed(catalog,rule.sourceId)}</p>
         <p>${e(rule.summary)}</p>
       </div>
       <div class="actions">
         ${rule.calculator ? `<a class="button primary" href="${calculatorRoute(rule.id,{job:transferCalculatorJobs.find(item => item.profileId === profile.id)?.id})}">전보 점수 계산기</a>` : ""}
         <a class="button" href="${transferRoute("schools",{set:rule.id})}">${e(rule.district)} 관내 학교 급지 검색</a>
       </div>
+      ${sharePageControl()}
     </header>
     <section class="panel stack" aria-labelledby="transfer-local-rates">
       <h3 id="transfer-local-rates">급지별 월배점과 근속상한연한</h3>
@@ -325,6 +376,15 @@ function localMovesPage(catalog, rule, params, today) {
     </section>
     <section class="stack" aria-labelledby="transfer-local-provisions">
       <h3 class="section-heading" id="transfer-local-provisions">전보 절차와 적용 요건</h3>
+      <details class="panel transfer-details">
+        <summary>전보 용어 바로 보기</summary>
+        <dl class="transfer-period-breakdown">
+          <dt>내신</dt><dd>근무 학교를 통해 전보 희망과 관련 서류를 제출하는 절차입니다.</dd>
+          <dt>만료자</dt><dd>현임교 등 자신에게 적용되는 근속상한연한을 채운 교원입니다.</dd>
+          <dt>과원교사</dt><dd>학교의 교원 정원 조정으로 전보 대상이 된 교원입니다.</dd>
+        </dl>
+        <p class="compact">세부 대상과 예외는 제10조, 제12조, 제14조, 제19조에서 확인합니다.</p>
+      </details>
       ${rule.articles.map(item => `<section class="panel stack">
         <div class="split-heading"><h4>${e(item.title)}</h4><p class="compact">${e(item.label)} · ${e(item.pages)}</p></div>
         <p>${e(item.text)}</p>
@@ -365,6 +425,20 @@ function movesPage(catalog, params, today) {
   </section>`;
 }
 
+function transferTabHref(catalog, current, target, params, today) {
+  if (target === current) return transferRoute(target,Object.fromEntries(params));
+  if (target === "calculator") return transferRoute(target);
+  const context = transferContext(catalog,params,today);
+  const {edition,region,date,district} = context;
+  if (target === "schools") {
+    const schoolProvince = edition || params.get("region") ? region?.name : undefined;
+    return transferRoute(target,{set:edition?.schoolSet,province:schoolProvince,district,asOf:date});
+  }
+  return transferRoute(target,{
+    edition:edition?.id, region:!edition ? params.get("region") ?? (params.get("province") ? region?.id : "") : "", district, asOf:date,
+  });
+}
+
 export function transferPage(catalog, archive, status, tab, params, today) {
   let content;
   switch (tab) {
@@ -379,7 +453,7 @@ export function transferPage(catalog, archive, status, tab, params, today) {
     ${heading("교원 인사이동", tab === "calculator" ? "" : "전보에 쓰는 인사 급지와 승진에 쓰는 농어촌·도서벽지 가산점, 학교별 지정 근거를 찾아보세요.")}
     <div class="stack">
       <nav class="chips transfer-tabs" aria-label="교원 인사이동 자료 유형">
-        ${Object.entries(transferTabs).map(([key, label]) => `<a class="chip" href="${transferRoute(key)}"${tab === key ? ' aria-current="page"' : ""}>${e(label)}</a>`).join("")}
+        ${Object.entries(transferTabs).map(([key, label]) => `<a class="chip" href="${transferTabHref(catalog,tab,key,params,today)}"${tab === key ? ' aria-current="page"' : ""}>${e(label)}</a>`).join("")}
       </nav>
       ${content}
     </div>

@@ -10,6 +10,15 @@ const source = entry => entry.url
 
 export const searchTypes = { all: "전체", guide: "길잡이", term: "용어", region: "지역", rule: "지역 상세 기준", professional: "교육전문직", transfer:"교원 인사이동" };
 
+export function sharePageControl() {
+  return `<div class="page-share">
+    <button type="button" class="button" data-action="share-page">이 페이지 링크 복사</button>
+    <p class="compact" data-share-status role="status"></p>
+    <div class="form-field" data-share-fallback hidden><label for="page-share-url">현재 페이지 주소</label>
+      <input id="page-share-url" type="url" readonly></div>
+  </div>`;
+}
+
 function sourceLinks(sourceIds, catalog) {
   return `<div class="source-links" aria-label="관련 공식 근거">
     ${sourceIds.map(id => source(catalog.sourceById.get(id))).join("")}
@@ -31,7 +40,7 @@ function searchForm({query = "", type = "all", view = ""} = {}) {
       <div class="search-field">
         ${icon("search")}
         <input id="search-query" type="search" name="q" value="${e(query)}" maxlength="80" autocomplete="off" enterkeyhint="search"
-          placeholder="${view === "schools" ? "예: 여수한려초, 가거도초" : "교감 자격연수, 장학사, 여수한려초"}">
+          placeholder="${view === "schools" ? "예: 여수한려초 몇 급지?" : "학교명, 자격연수, 장학사"}">
       </div>
       <button class="button primary" type="submit">검색</button>
     </div>
@@ -58,6 +67,10 @@ export function home(catalog) {
         <h1 id="home-title" tabindex="-1" data-page-title>초등교사 승진과 <span>교육전문직 전직</span></h1>
         <p class="hero-summary">국공립 초등교사를 위한 승진 절차와 교육청별 기준, 장학사·장학관 전직 요건을 확인하세요.</p>
         ${searchForm()}
+        <nav class="hero-quick" aria-label="학교 급지와 전보 점수 바로가기">
+          <a href="#/transfers/schools">학교 급지 찾기</a>
+          <a href="#/transfers/calculator">여수 전보 점수 계산</a>
+        </nav>
       </div>
       <aside class="hero-regions" aria-labelledby="home-region-title">
         <h2 id="home-region-title">2027학년도 지역 기준</h2>
@@ -189,7 +202,8 @@ function officialSources(region, catalog, activeRules) {
     const entry = catalog.sourceById.get(id);
     return `<div class="region-source-row">
       <a href="${e(entry.url)}" target="_blank" rel="noopener noreferrer">${e(entry.title)}<span class="sr-only"> · 공식 원문 열기 (새 탭)</span></a>
-      ${entry.publishedOn ? `<p class="compact source-date">게시일 <time datetime="${e(entry.publishedOn)}">${e(displayDate(entry.publishedOn))}</time></p>` : ""}
+      <p class="compact source-date">${entry.publishedOn ? `게시 <time datetime="${e(entry.publishedOn)}">${e(displayDate(entry.publishedOn))}</time> · ` : ""}
+        원문 확인 <time datetime="${e(entry.reviewedOn)}">${e(displayDate(entry.reviewedOn))}</time></p>
       <p class="compact">${e(entry.agency)} · ${e(entry.locator)}</p>
     </div>`;
   }).join("");
@@ -225,6 +239,7 @@ function regionOverview(region, catalog, chosen, today, activeRules) {
       </div>
     </div>` : '<h2 class="region-official-heading">교육청 공식 자료</h2>'}
     ${officialSources(region, catalog, activeRules)}
+    ${sharePageControl()}
   </section>`;
 }
 
@@ -334,6 +349,21 @@ function searchParameters(params) {
   return { query, type, view };
 }
 
+function searchScopeHref(query,type,view) {
+  return route("search",{q:query,type:type === "all" ? "" : type,view:view === "documents" ? "" : view});
+}
+
+export function searchAlternatives(params, counts) {
+  const { query, type, view } = searchParameters(params);
+  if (!query || counts[view] !== 0) return "";
+  const links = [["documents","자료"],["schools","학교"],["videos","영상"]]
+    .filter(([value]) => value !== view && counts[value] > 0);
+  if (!links.length) return "";
+  return `<p>다른 유형에서 일치하는 결과를 찾았습니다.</p><div class="actions">
+    ${links.map(([value,label])=>`<a class="button" data-route-focus="search-${value}-view" href="${searchScopeHref(query,type,value)}">${label} ${counts[value]}건 보기</a>`).join("")}
+  </div>`;
+}
+
 const searchExamples = ["근평", "교감 자격연수", "장학사", "학폭 가산점", "전남 가산점", "여수한려초"];
 
 function searchSuggestions(query, view = "") {
@@ -379,8 +409,9 @@ export function searchPage(index, catalog, status, params, school) {
   const shorter = !results.length && shorterQuestion(query);
   const suggested = shorter && search(index, shorter, type).length ? shorter : "";
   const video = query ? searchVideoContent(catalog, status, params) : null;
-  const scopeHref = tab => route("search", { q:query, type:type === "all" ? "" : type, view:tab === "documents" ? "" : tab });
+  const scopeHref = tab => searchScopeHref(query,type,tab);
   const schools = `<section class="stack" id="search-school-results" aria-labelledby="integrated-school-title"${school.panel ? "" : " hidden"}>${school.panel}</section>`;
+  const alternatives = searchAlternatives(params,{documents:results.length,schools:school.count,videos:video?.count});
   return `<div class="shell subpage">
     ${heading("통합검색", "승진 자료와 학교별 인사 급지, 참조영상을 찾을 수 있어요.")}
     <div class="stack">
@@ -390,6 +421,7 @@ export function searchPage(index, catalog, status, params, school) {
         <a class="chip" id="search-schools-view" data-route-focus="search-schools-view" href="${scopeHref("schools")}"${view === "schools" ? ' aria-current="page"' : ""}>학교 <span id="search-school-count" aria-live="polite">${school.count}</span></a>
         <a class="chip" id="search-videos-view" data-route-focus="search-videos-view" href="${scopeHref("videos")}"${view === "videos" ? ' aria-current="page"' : ""}>영상 <span id="search-video-count" aria-live="polite">${video.count}</span></a>
       </nav>
+      <div class="panel stack search-alternatives" id="search-alternatives" data-documents-count="${results.length}"${alternatives ? "" : " hidden"}>${alternatives}</div>
       ${view === "videos" ? `<section class="stack" aria-labelledby="video-results-title">
         <h2 class="section-heading" id="video-results-title" tabindex="-1">영상 검색 결과</h2>
         ${type !== "all" ? `<div><a class="chip" href="${route("search",{q:query,view,page:params.get("page")})}">자료 필터 해제 · ${e(searchTypes[type])}</a></div>` : ""}
@@ -509,6 +541,9 @@ function videoCard(video) {
           <span class="video-category">${e(videoTopics[video.topic])} <span aria-hidden="true">·</span> ${e(video.context)}</span>
         </span>
       </button></h3>
+      <div class="video-title-actions" hidden>
+        <button type="button" class="button" data-action="video-title-toggle" aria-expanded="false" aria-controls="video-title-${id}" aria-describedby="video-title-${id}">제목 펼치기</button>
+      </div>
     </article>
   </li>`;
 }

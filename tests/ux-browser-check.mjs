@@ -1,0 +1,211 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const playwright = process.env.PLAYWRIGHT_MODULE && pathToFileURL(resolve(process.env.PLAYWRIGHT_MODULE)).href;
+const {chromium} = await import(playwright || "playwright-core");
+const base = new URL(process.env.TEST_URL ?? "http://127.0.0.1:4173/");
+const directory = process.env.SCREENSHOT_DIR;
+if (directory) await mkdir(directory,{recursive:true});
+const browser = await chromium.launch({executablePath:process.env.CHROME_PATH || undefined,headless:true});
+
+function pageURL(hash) {
+  return new URL(hash,base).href;
+}
+
+async function capture(page, name) {
+  if (!directory) return;
+  await page.evaluate(async()=>{await document.fonts.ready});
+  await page.screenshot({path:resolve(directory,name+".png"),animations:"disabled"});
+}
+
+async function review(name, viewport, touch) {
+  const context = await browser.newContext({viewport,isMobile:touch,hasTouch:touch,locale:"ko-KR",
+    permissions:["clipboard-read","clipboard-write"],serviceWorkers:"block"});
+  const page = await context.newPage();
+  const open = hash => page.goto(pageURL(hash),{waitUntil:"domcontentloaded"});
+  const activate = locator => touch ? locator.tap() : locator.click();
+  const errors = [];
+  page.on("pageerror",error=>errors.push(error.message));
+  try {
+    await open("");
+    const quick = page.getByRole("navigation",{name:"학교 급지와 전보 점수 바로가기"});
+    await quick.getByRole("link",{name:"학교 급지 찾기",exact:true}).waitFor();
+    for (const [label, hash] of [["학교 급지 찾기","#/transfers/schools"],["여수 전보 점수 계산","#/transfers/calculator"]]) {
+      const entry = quick.getByRole("link",{name:label,exact:true});
+      assert.equal(await entry.getAttribute("href"),hash);
+      const rect = await entry.boundingBox();
+      assert.ok(rect.y + rect.height <= viewport.height);
+    }
+    await capture(page,name+"-home-quick");
+
+    await activate(page.getByRole("link",{name:"전남 2027학년도 기준",exact:true}));
+    await page.getByLabel("조회 기준일",{exact:true}).waitFor();
+    const toggle=page.getByRole("button",{name:"메뉴",exact:true});
+    if (await toggle.isVisible()) await activate(toggle);
+    await activate(page.getByRole("navigation",{name:"주 메뉴"}).getByRole("link",{name:"교원 인사이동",exact:true}));
+    const year = page.getByLabel("기준 학년도",{exact:true});
+    await year.waitFor();
+    assert.equal(await year.inputValue(),"jne-2027");
+    await page.getByLabel("시·군",{exact:true}).selectOption("여수");
+    await activate(page.getByRole("button",{name:"월배점 보기",exact:true}));
+    await page.getByRole("heading",{name:"여수 인사 급지 월배점",exact:true}).waitFor();
+    await activate(page.getByRole("navigation",{name:"교원 인사이동 자료 유형"}).getByRole("link",{name:"학교 검색",exact:true}));
+    const material = page.getByLabel("자료 판본",{exact:true});
+    await material.waitFor();
+    assert.equal(await material.inputValue(),"jne-school-2027");
+    assert.equal(await page.getByLabel("시·도",{exact:true}).inputValue(),"전남");
+    await page.getByText(/조회 조건.*전남.*여수.*2027학년도/).waitFor();
+    await page.getByRole("link",{name:"시·군 조건 지우기"}).waitFor();
+    assert.match(page.url(),/district=/);
+    await activate(page.getByRole("button",{name:"이 페이지 링크 복사",exact:true}));
+    await page.getByText("이 페이지 링크를 복사했습니다.",{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),page.url());
+
+    await open("#/search?q="+encodeURIComponent("경호초")+"&view=schools");
+    const combined = page.locator(".school-record").filter({has:page.getByRole("heading",{name:"경호초등학교",exact:true})});
+    await combined.waitFor();
+    assert.equal(await combined.locator(".school-scope").count(),5);
+    await page.getByRole("heading",{name:"경호초소경분교장",exact:true}).waitFor();
+    await combined.getByText(/원문 확인/).first().waitFor();
+    await activate(page.getByRole("button",{name:"이 페이지 링크 복사",exact:true}));
+    await page.getByText("이 페이지 링크를 복사했습니다.",{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),page.url());
+    await capture(page,name+"-schools-grouped");
+
+    await page.getByRole("searchbox").fill("여수한려초 몇 급지?");
+    await activate(page.getByRole("button",{name:"검색",exact:true}));
+    await page.getByRole("heading",{name:"여수한려",exact:true}).waitFor();
+    await page.getByText("학교명 ‘여수한려초’ 기준으로 검색했습니다.",{exact:true}).waitFor();
+    await page.getByRole("searchbox").fill("교감 자격연수");
+    await activate(page.getByRole("button",{name:"검색",exact:true}));
+    const other = page.getByRole("link",{name:"자료 5건 보기",exact:true});
+    await other.waitFor();
+    await page.getByRole("link",{name:"영상 13건 보기",exact:true}).waitFor();
+    await activate(other);
+    await page.getByRole("heading",{name:"자료 검색 결과",exact:true}).waitFor();
+    await open("#/transfers/schools?q="+encodeURIComponent("서울"));
+    await page.getByRole("link",{name:"서울 교육청 자료 보기",exact:true}).waitFor();
+    await page.getByText(/수록 범위 · 학교 인사급지 전남 유·초등/).waitFor();
+    assert.equal(await page.getByLabel("시·도",{exact:true}).locator('option[value="서울"]').count(),1);
+
+    await open("#/transfers/moves?local=yeosu-2027");
+    await activate(page.getByText("전보 용어 바로 보기",{exact:true}));
+    await page.getByText("내신",{exact:true}).waitFor();
+    await page.getByText("만료자",{exact:true}).waitFor();
+    await page.getByText("과원교사",{exact:true}).waitFor();
+    await open("#/transfers/calculator?local=yeosu-2027&job=elementary&school="+encodeURIComponent("여수한려"));
+    const form = page.getByRole("form",{name:"여수 관내 전보 점수 입력"});
+    await form.getByLabel("근무 학교",{exact:true}).waitFor();
+    await activate(form.getByText("날짜로 계산",{exact:true}));
+    const start=form.getByLabel("근무 시작일",{exact:true});
+    const end=form.getByLabel("평정 기준일",{exact:true});
+    await start.fill("2027-03-01");
+    await end.fill("2027-02-28");
+    const calculate=form.getByRole("button",{name:"전보 점수 계산",exact:true});
+    await activate(calculate);
+    await page.getByText("평정 기준일은 근무 시작일과 같거나 이후여야 합니다.",{exact:true}).waitFor();
+    assert.equal(await end.getAttribute("aria-invalid"),"true");
+    assert.equal(await page.locator(":focus").getAttribute("id"),"transfer-end-date");
+    await capture(page,name+"-date-inline-error");
+
+    await start.fill("2026-03-01");
+    assert.equal(await end.getAttribute("aria-invalid"),null);
+    for (const [i,from,to] of [[0,"2026-09-01","2026-09-30"],[1,"2026-09-15","2026-10-01"]]) {
+      await activate(form.getByRole("button",{name:"제외 기간 추가",exact:true}));
+      await form.getByLabel("제외 시작일",{exact:true}).nth(i).fill(from);
+      await form.getByLabel("제외 마지막 날",{exact:true}).nth(i).fill(to);
+    }
+    await activate(calculate);
+    const output=page.locator("[data-calculator-output]");
+    const total=output.locator("[data-calculator-score]");
+    await total.waitFor();
+    assert.equal(await total.textContent(),"5.225점");
+    const eligibility=output.locator(".transfer-eligibility");
+    await eligibility.getByText(/입력 기간 기준 365일 미만/).waitFor();
+    if (touch) {
+      for (const item of [total,eligibility]) {
+        const box = await item.boundingBox();
+        assert.ok(box.y >= 0 && box.y + box.height <= viewport.height,JSON.stringify(box));
+      }
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
+    }
+    await capture(page,name+"-result-summary");
+    await activate(output.getByText("인정·제외 기간 계산 내역",{exact:true}));
+    await output.getByText("겹치는 날짜를 한 번만 뺀 기간",{exact:true}).waitFor();
+    await output.getByText(/2026\. 9\. 1\.\s*~\s*2026\. 10\. 1\. · 31일/).waitFor();
+    await output.getByText(/제외 31일 · 인정 334일/).waitFor();
+
+    if (!touch) {
+      await page.evaluate(()=>{window.print=()=>{document.body.dataset.printInvoked="true"}});
+      await activate(page.getByRole("button",{name:"계산 요약 인쇄·PDF",exact:true}));
+      assert.equal(await page.locator("body").getAttribute("data-print-invoked"),"true");
+      await page.emulateMedia({media:"print"});
+      assert.equal(await form.isVisible(),false);
+      assert.equal(await page.getByRole("navigation",{name:"주 메뉴"}).isVisible(),false);
+      const sheet = page.getByRole("heading",{name:"여수 관내 전보 점수 계산 요약",exact:true});
+      await sheet.waitFor();
+      const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true,...(directory?{path:resolve(directory,"여수-전보-계산-요약.pdf")}:{})});
+      assert.equal([...pdf.toString("latin1").matchAll(/\/Type\s*\/Page\b/g)].length,1);
+      await page.emulateMedia({media:"screen"});
+    }
+    await activate(page.getByRole("button",{name:"이 페이지 링크 복사",exact:true}));
+    await page.getByText("이 페이지 링크를 복사했습니다.",{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),pageURL("#/transfers/calculator?local=yeosu-2027"));
+
+    if (touch) {
+      await open("#/videos");
+      const reveal = page.getByRole("button",{name:"제목 펼치기",exact:true}).first();
+      await reveal.waitFor();
+      const titleId=await reveal.getAttribute("aria-controls");
+      const title=page.locator(`[id="${titleId}"]`);
+      const card=title.locator("xpath=ancestor::li[contains(@class,'video-card')]");
+      assert.ok(await title.evaluate(node=>node.scrollHeight>node.clientHeight));
+      await activate(reveal);
+      const collapse=card.getByRole("button",{name:"제목 접기",exact:true});
+      assert.equal(await collapse.getAttribute("aria-expanded"),"true");
+      assert.ok(await title.evaluate(node=>node.scrollHeight<=node.clientHeight+1));
+      assert.equal(await page.locator("#video-player").evaluate(dialog=>dialog.open),false);
+      await capture(page,name+"-video-title-open");
+      await activate(collapse);
+      assert.equal(await card.getByRole("button",{name:"제목 펼치기",exact:true}).getAttribute("aria-expanded"),"false");
+    }
+
+    assert.deepEqual(errors,[]);
+    console.log(`${name} PASS · 조회 조건 이동, 학교와 질문형 검색, 링크 공유, 도움말, 날짜 오류, 제외 기간 계산${touch ? ", 모바일 제목 펼치기" : ", A4 한 쪽 인쇄"}`);
+  } finally {
+    await context.close();
+  }
+}
+
+async function reviewOffline() {
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try {
+    const page=await context.newPage();
+    await page.goto(pageURL("#/transfers/schools?q="+encodeURIComponent("여수한려초")));
+    await page.getByRole("heading",{name:"여수한려",exact:true}).waitFor();
+    const offline=page.locator("#offline-status");
+    assert.equal(await offline.isVisible(),false);
+    await page.waitForFunction(()=>navigator.serviceWorker.controller);
+    await context.setOffline(true);
+    await page.reload();
+    await page.getByRole("heading",{name:"여수한려",exact:true}).waitFor();
+    await offline.getByText(/오프라인 · 저장된 자료/).waitFor();
+    await page.locator(".school-record-reference").getByText(/원문 확인/).first().waitFor();
+    await capture(page,"mobile-offline");
+    await context.setOffline(false);
+    await offline.waitFor({state:"hidden"});
+    console.log("오프라인 PASS · 첫 방문 뒤 캐시로 학교 조회, 문서별 확인일과 연결 상태 안내");
+  } finally {
+    await context.close();
+  }
+}
+
+try {
+  await review("pc",{width:1440,height:900},false);
+  await review("mobile",{width:360,height:800},true);
+  await reviewOffline();
+} finally {
+  await browser.close();
+}

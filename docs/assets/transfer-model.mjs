@@ -23,8 +23,9 @@ export const gradeLabels = {
 
 export function gradeSelection(editions, params, today) {
   const sorted = [...editions].sort((a, b) => b.from.localeCompare(a.from));
+  const date = isDate(params.get("asOf")) ? params.get("asOf") : today;
   const edition = sorted.find(item => item.id === params.get("edition")) ??
-    sorted.find(item => appliesOn(item, today)) ?? sorted[0];
+    sorted.find(item => appliesOn(item, date)) ?? sorted.find(item => appliesOn(item, today)) ?? sorted[0];
   const collator = new Intl.Collator("ko-KR");
   const districts = [...new Set(edition.rows.flatMap(row => row.districts))].sort(collator.compare);
   const district = districts.includes(params.get("district")) ? params.get("district") : "";
@@ -32,7 +33,21 @@ export function gradeSelection(editions, params, today) {
 }
 
 function schoolTerm(value) {
-  return normalizeSearch(value).replace(/초등학교|분교장|분교/g, "").replace(/초$/u, "");
+  return normalizeSearch(value).replace(/초등학교/g, "").replace(/초(?=[가-힣]+분교(?:장)?$)|초$/u, "").replace(/분교장|분교/g, "");
+}
+
+function districtKey(name = "") {
+  return normalizeSearch(name).replace(/(.+)[시군구]$/u, "$1");
+}
+
+export function schoolQueryName(query) {
+  return query.replace(/\s+(?:학교\s*)?(?:(?:인사\s*)?급지(?:가|는)?\s*(?:몇\s*급지|뭐|어떻게|어디서\s*확인)|몇\s*(?:인사\s*)?급지)(?:인가요|인가|인지|예요|이에요|야|이야|\s*되나요|\s*확인하나요)?[?？.!]*$/u,"").trim();
+}
+
+export function schoolQueryRegion(query, regions) {
+  const name = query.split(/\s+/u)[0];
+  return regions.find(region => name === region.name ||
+    [`${region.name}시`, `${region.name}도`, `${region.name}특별시`, `${region.name}광역시`].includes(name));
 }
 
 function localSchoolSet(rule) {
@@ -67,28 +82,38 @@ function groupSchoolResults(matches) {
   const groups = new Map();
   for (const entry of matches) {
     const {set, record} = entry;
-    const comparable = set.kind === "grade" || set.kind === "local";
-    const id = comparable
-      ? JSON.stringify([record.province, record.district, schoolTerm(record.name)])
+    const id = record.district
+      ? JSON.stringify([record.province, districtKey(record.district), schoolTerm(record.name)])
       : groups.size;
     if (!groups.has(id)) groups.set(id, []);
+    const group = groups.get(id);
+    // 같은 판본에 이름이 같고 소재지가 다른 별도 등재는 함께 묶지 않는다.
+    if (group.some(item => item.set.id === set.id && item.record.place && record.place && item.record.place !== record.place)) {
+      groups.set(groups.size, [entry]);
+      continue;
+    }
     groups.get(id).push(entry);
   }
   return [...groups.values()];
 }
 
-export function schoolResults(archive, params, localRules = []) {
+export function schoolResults(archive, params, localRules = [], regions = []) {
   const q = (params.get("q") ?? "").trim().slice(0, 80);
   const allSets = [...localRules.map(localSchoolSet), ...archive.sets];
   const setId = allSets.some(set => set.id === params.get("set")) ? params.get("set") : "";
   const kind = Object.hasOwn(transferKinds, params.get("kind")) ? params.get("kind") : "";
-  const provinces = [...new Set(allSets.flatMap(set => set.records.map(record => record.province)))].sort((a, b) => a.localeCompare(b, "ko-KR"));
+  const provinces = [...new Set([...regions.map(region => region.name),
+    ...allSets.flatMap(set => set.records.map(record => record.province))])].sort((a, b) => a.localeCompare(b, "ko-KR"));
   const province = provinces.includes(params.get("province")) ? params.get("province") : "";
-  const terms = q.split(/\s+/u).map(schoolTerm).filter(Boolean);
-  const hasFilter = Boolean(q || setId || kind || province);
+  const district = (params.get("district") ?? "").trim().slice(0,30);
+  const districtFilter = districtKey(district);
+  const lookup = schoolQueryName(q);
+  const terms = lookup.split(/\s+/u).map(schoolTerm).filter(Boolean);
+  const hasFilter = Boolean(q || setId || kind || province || district);
   const sets = allSets.filter(set => (!setId || set.id === setId) && (!kind || set.kind === kind));
   const found = hasFilter ? sets.flatMap(set => set.records.filter(record => {
     if (province && record.province !== province) return false;
+    if (districtFilter && districtKey(record.district) !== districtFilter) return false;
     if (!q) return true;
     if (!terms.length) return false;
     const text = [record.name, ...(record.aliases ?? []), record.province, record.district, record.place,
@@ -100,7 +125,7 @@ export function schoolResults(archive, params, localRules = []) {
   const pages = Math.max(1, Math.ceil(groups.length / size));
   const page = Math.min(pages, Math.max(1, Number.parseInt(params.get("page"), 10) || 1));
   const visibleGroups = groups.slice((page - 1) * size, page * size);
-  return { q, setId, kind, provinces, province, allSets, hasFilter, count:groups.length, page, pages,
+  return { q, lookup, setId, kind, provinces, province, district, allSets, hasFilter, count:groups.length, page, pages,
     groups:visibleGroups, items:visibleGroups.flat() };
 }
 
@@ -197,40 +222,48 @@ function calendarMonths(from, until) {
 }
 
 export function calculateTransferPeriod({start, end, exclusions = [], changeOn}) {
-  if (!isDate(start) || !isDate(end) || start > end) return {error:"기간의 시작일과 평정 기준일을 순서대로 입력하세요."};
+  if (!isDate(start)) return {error:"근무 시작일을 입력하세요.", field:"start"};
+  if (!isDate(end) || start > end) return {error:"평정 기준일은 근무 시작일과 같거나 이후여야 합니다.", field:"end"};
   const first = utcDay(start);
   const last = utcDay(end) + 1;
   const removed = [];
-  for (const {from, to} of exclusions) {
-    if (!isDate(from) || !isDate(to) || from > to || from < start || to > end) {
-      return {error:"제외 기간의 시작일과 마지막 날을 근무기간 안에서 순서대로 입력하세요."};
-    }
+  for (const [index, {from, to}] of exclusions.entries()) {
+    if (!isDate(from) || from < start || from > end) return {error:"제외 시작일을 근무기간 안에서 선택하세요.", field:"excludeFrom", index};
+    if (!isDate(to) || from > to || to > end) return {error:"제외 마지막 날은 제외 시작일부터 평정 기준일까지 선택하세요.", field:"excludeTo", index};
     removed.push([utcDay(from), utcDay(to) + 1]);
   }
   removed.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const [from, until] of removed) {
+    const ongoing = merged.at(-1);
+    if (ongoing && from <= ongoing[1]) ongoing[1] = Math.max(ongoing[1], until);
+    else merged.push([from,until]);
+  }
   const intervals = [];
   let cursor = first;
-  for (const [from, until] of removed) {
+  for (const [from, until] of merged) {
     if (cursor < from) intervals.push([cursor, from]);
     cursor = Math.max(cursor, until);
   }
   if (cursor < last) intervals.push([cursor, last]);
-  if (!intervals.length) return {error:"제외 기간을 반영한 뒤 남은 근무일이 있어야 합니다."};
+  if (!intervals.length) return {error:"제외 기간을 반영한 뒤 남은 근무일이 있어야 합니다.", field:"excludeTo", index:exclusions.length - 1};
 
-  let fullMonths = 0;
-  let remainingDays = 0;
-  let actualDays = 0;
-  for (const [from, until] of intervals) {
-    const period = calendarMonths(from, until);
-    fullMonths += period.months;
-    remainingDays += period.days;
-    actualDays += until - from;
-  }
-  fullMonths += Math.floor(remainingDays / 30);
+  const describe = ([from, until]) => ({
+    from:new Date(from * dayMs).toISOString().slice(0, 10),
+    to:new Date((until - 1) * dayMs).toISOString().slice(0, 10),
+    days:until - from,
+  });
+  const keptPeriods = intervals.map(range => {
+    const {months, days:remainder} = calendarMonths(...range);
+    return {...describe(range), months, remainder};
+  });
+  const actualDays = keptPeriods.reduce((sum, period) => sum + period.days, 0);
+  const remainingDays = keptPeriods.reduce((sum, period) => sum + period.remainder, 0);
+  const fullMonths = keptPeriods.reduce((sum, period) => sum + period.months, Math.floor(remainingDays / 30));
   const boundary = utcDay(changeOn);
   return {
     start, end, actualDays, excludedDays:last - first - actualDays, years:Math.floor(fullMonths / 12),
-    months:fullMonths % 12, days:remainingDays % 30,
+    months:fullMonths % 12, days:remainingDays % 30, excludedPeriods:merged.map(describe), keptPeriods,
     includePrevious:intervals[0][0] < boundary && intervals.at(-1)[1] > boundary,
   };
 }

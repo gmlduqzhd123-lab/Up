@@ -2,8 +2,8 @@ import { normalizeSearch, ruleState } from "./model.mjs";
 import {
   calculateTransferPeriod, calculateTransferScore, transferCalculatorJobs, transferCalculatorSchools,
 } from "./transfer-model.mjs";
-import { options, references, time, transferRoute } from "./transfer-ui.mjs";
-import { e, ruleBadge } from "./views.mjs";
+import { options, references, sourceReviewed, time, transferRoute } from "./transfer-ui.mjs";
+import { e, ruleBadge, sharePageControl } from "./views.mjs";
 
 const formatter = new Intl.NumberFormat("ko-KR", {maximumFractionDigits:3});
 const number = value => formatter.format(value);
@@ -20,7 +20,8 @@ function schoolOptions(schools, selected = "") {
 
 function dateInput(id, name, label, value = "") {
   return `<div class="form-field"><label for="${id}">${label}</label>
-    <input type="date" id="${id}" name="${name}" value="${e(value)}" required></div>`;
+    <input type="date" id="${id}" name="${name}" value="${e(value)}" aria-describedby="${id}-error" required>
+    <p class="field-error" id="${id}-error" data-date-error role="alert" hidden></p></div>`;
 }
 
 function exclusionRow(id, {from = "", to = ""} = {}) {
@@ -99,15 +100,19 @@ export function calculatorPage(catalog, params, today) {
             <p class="compact" id="transfer-bonus-help">제13조 제6항에서 인정받은 점수를 합산해 입력합니다. 상한은 ${rule.calculator.bonusLimit}점입니다.</p>
           </div>
         </details>
-        <p class="note" data-calculator-error role="alert" hidden></p>
         <button class="button primary" type="submit">전보 점수 계산</button>
       </form>
       <section class="panel stack score-card transfer-calculator-result" aria-labelledby="transfer-calculator-result-title">
         <h3 id="transfer-calculator-result-title" tabindex="-1">계산 결과</h3>
         <div class="stack" data-calculator-output><p>근무 학교와 기간을 입력하면 적용 급지와 산식이 표시됩니다.</p></div>
-        <div><a class="button" data-calculator-basis href="${transferRoute("moves",{local:rule.id})}">관내 전보 기준 보기</a></div>
+        <div class="actions">
+          <a class="button" data-calculator-basis href="${transferRoute("moves",{local:rule.id})}">관내 전보 기준 보기</a>
+          <button type="button" class="button" data-calculator-print hidden>계산 요약 인쇄·PDF</button>
+        </div>
+        ${sharePageControl()}
       </section>
     </div>
+    <article class="transfer-print-sheet" data-calculator-print-sheet hidden></article>
     <details class="panel transfer-details">
       <summary>근무기간과 가산점 예외</summary>
       <div class="stack">
@@ -123,9 +128,11 @@ export function calculatorPage(catalog, params, today) {
   </section>`;
 }
 
-function calculatorResult(catalog, rule, today, result, dates, hasBonus) {
-  const {school, job, profile, applied, current, previous, years, months, days, extraMonth, recognizedMonths} = result;
-  const duration = [years && `${years}년`, months && `${months}개월`, days && `${days}일`].filter(Boolean).join(" ");
+function enteredDuration({years, months, days}) {
+  return [years && `${years}년`, months && `${months}개월`, days && `${days}일`].filter(Boolean).join(" ");
+}
+
+function basisReferences(rule, {school, profile, previous}) {
   const reference = item => ({
     sourceId:rule.sourceId, page:item.page, label:`${item.label} · PDF ${item.page}쪽(인쇄 ${item.printedPage}쪽)`,
   });
@@ -138,7 +145,40 @@ function calculatorResult(catalog, rule, today, result, dates, hasBonus) {
   ];
   if (previous) sourceItems.push(reference(school.previousReference),
     reference({...rule.calculator.historyReference, label:"제10조 제2항"}));
+  return sourceItems;
+}
+
+function eligibility(rule, dates) {
   const minimum = rule.calculator.minimumDays;
+  return `<div class="transfer-eligibility">
+    <p><strong>정기전보 기본 요건</strong> · 현임교 ${minimum}일 이상</p>
+    <p class="compact">${dates
+      ? `입력 기간 기준 ${minimum}일 ${dates.actualDays >= minimum ? "요건 충족" : "미만"}`
+      : "날짜로 계산하면 환산 전 인정 일수를 이 요건과 대조할 수 있습니다."} · 제12조 제1항</p>
+  </div>`;
+}
+
+function rangePeriod(period) {
+  return `${time(period.from)} ~ ${time(period.to)}`;
+}
+
+function periodBreakdown(dates, result, exclusions) {
+  return `<details class="transfer-details" data-period-breakdown>
+    <summary>인정·제외 기간 계산 내역</summary>
+    <dl class="transfer-period-breakdown">
+      <dt>입력한 근무기간</dt><dd>${rangePeriod({from:dates.start,to:dates.end})}</dd>
+      <dt>입력한 제외 기간</dt><dd>${exclusions.length
+        ? `<ul>${exclusions.map(period=>`<li>${rangePeriod(period)}</li>`).join("")}</ul>` : "입력 없음"}</dd>
+      <dt>겹치는 날짜를 한 번만 뺀 기간</dt><dd>${dates.excludedPeriods.length
+        ? `<ul>${dates.excludedPeriods.map(period=>`<li>${rangePeriod(period)} · ${period.days}일</li>`).join("")}</ul>` : "0일"}</dd>
+      <dt>인정 근무 구간</dt><dd><ul>${dates.keptPeriods.map(period=>`<li>${rangePeriod(period)} · ${period.days}일</li>`).join("")}</ul></dd>
+      <dt>월수 환산</dt><dd>${e(enteredDuration(result))} → 인정 ${result.recognizedMonths}개월 · 점수 적용 ${result.applied.appliedMonths}개월</dd>
+    </dl>
+  </details>`;
+}
+
+function calculatorResult(catalog, rule, today, result, dates, hasBonus, exclusions) {
+  const {school, job, profile, applied, current, previous, days, extraMonth, recognizedMonths} = result;
   return `${edition(rule,today)}
   <div class="stack transfer-score-lead">
     <div class="rule-tags"><span class="status outline" data-calculator-grade>적용 ${e(applied.grade)}급지</span>
@@ -146,6 +186,7 @@ function calculatorResult(catalog, rule, today, result, dates, hasBonus) {
     <p class="compact">${hasBonus ? "가산점 포함 예상 점수" : "예상 기본점수"}</p>
     <p class="score-big" data-calculator-score>${number(result.total)}<span>점</span></p>
   </div>
+  ${eligibility(rule,dates)}
   <dl class="score-detail transfer-calculation-lines">
     <dt>경력점 <small>월 ${e(applied.careerRate)}점 × ${applied.appliedMonths}개월</small></dt>
     <dd data-calculator-career>${number(applied.career)}점</dd>
@@ -156,23 +197,39 @@ function calculatorResult(catalog, rule, today, result, dates, hasBonus) {
   </dl>
   ${hasBonus ? "" : '<p class="compact">기본점수는 경력점과 지역점의 합계입니다. 확인한 가산점은 별도로 입력할 수 있습니다.</p>'}
   ${dates ? `<p class="compact">${time(dates.start)}부터 ${time(dates.end)}까지 · 제외 ${number(dates.excludedDays)}일 · 인정 ${number(dates.actualDays)}일</p>` : ""}
-  <p class="compact">${e(duration)} → ${number(recognizedMonths)}개월 인정${days ? ` (남은 ${days}일 ${extraMonth ? "1개월 환산" : "미산입"})` : ""}${recognizedMonths > applied.maxMonths ? ` · ${applied.maxMonths}개월 상한 적용` : ""}</p>
-  <div class="transfer-eligibility">
-    <p><strong>정기전보 기본 요건</strong> · 현임교 ${minimum}일 이상</p>
-    <p class="compact">${dates
-      ? `입력 기간 기준 ${minimum}일 ${dates.actualDays >= minimum ? "요건 충족" : "미만"}`
-      : "날짜로 계산하면 환산 전 인정 일수를 이 요건과 대조할 수 있습니다."} · 제12조 제1항</p>
-  </div>
+  <p class="compact">${e(enteredDuration(result))} → ${number(recognizedMonths)}개월 인정${days ? ` (남은 ${days}일 ${extraMonth ? "1개월 환산" : "미산입"})` : ""}${recognizedMonths > applied.maxMonths ? ` · ${applied.maxMonths}개월 상한 적용` : ""}</p>
+  ${dates ? periodBreakdown(dates,result,exclusions) : ""}
   <p class="compact">경력점 상한 ${rule.calculator.careerLimit}점 · 지역점 상한 ${e(profile.regionalLimit)}점</p>
   ${previous ? `<div class="transfer-grade-comparison">
     <p><strong>개정 전후 급지 비교</strong></p>
     <p class="compact">개정 전 ${e(previous.grade)}급지 ${number(previous.total)}점 · 개정 후 ${e(current.grade)}급지 ${number(current.total)}점</p>
     <p class="compact">${previous.total === current.total ? "점수가 같아 개정 후 급지로 표시합니다." : "제10조 제2항에 따라 이 계산에서 점수가 높은 급지를 적용했습니다."}</p>
   </div>` : ""}
-  <details class="transfer-details transfer-calculation-sources">
+  <p class="compact">${sourceReviewed(catalog,rule.sourceId)}</p>
+  <details class="transfer-details transfer-calculation-sources" data-calculation-sources>
     <summary>계산 근거 조항과 쪽수</summary>
-    ${references(catalog, sourceItems)}
+    ${references(catalog, basisReferences(rule,result))}
   </details>`;
+}
+
+function printSummary(catalog, rule, result, dates, hasBonus) {
+  const {school, job, applied, recognizedMonths} = result;
+  const source = catalog.sourceById.get(rule.sourceId);
+  return `<h1>${e(rule.district)} 관내 전보 점수 계산 요약</h1>
+    <p>${e(rule.year)}학년도 · ${time(rule.from)} 시행</p>
+    <dl class="print-calculation-fields">
+      <dt>근무 학교·직종</dt><dd>${e(school.label)} · ${e(job.label)}</dd>
+      <dt>근무기간</dt><dd>${dates ? `${rangePeriod({from:dates.start,to:dates.end})} · 제외 ${dates.excludedDays}일 · 인정 ${dates.actualDays}일` : e(enteredDuration(result))}</dd>
+      <dt>적용 급지·월수</dt><dd>${e(applied.grade)}급지 · 인정 ${recognizedMonths}개월 · 점수 적용 ${applied.appliedMonths}개월</dd>
+      <dt>경력점</dt><dd>월 ${applied.careerRate}점 × ${applied.appliedMonths}개월 · ${number(applied.career)}점</dd>
+      <dt>지역점</dt><dd>월 ${e(applied.regionalRate)}점 × ${applied.appliedMonths}개월 · ${number(applied.regional)}점</dd>
+      ${hasBonus ? `<dt>확인한 가산점</dt><dd>${number(result.bonus)}점</dd>` : ""}
+      <dt>${hasBonus ? "가산점 포함 예상 점수" : "예상 기본점수"}</dt><dd><strong>${number(result.total)}점</strong></dd>
+    </dl>
+    ${eligibility(rule,dates)}
+    <h2>계산 근거</h2>
+    <p>${e(source.title)}${source.noticeNo ? ` · 공고 ${e(source.noticeNo)}` : ""} · ${sourceReviewed(catalog,rule.sourceId)}</p>
+    <ul>${basisReferences(rule,result).map(ref=>`<li>${e(ref.label)}</li>`).join("")}</ul>`;
 }
 
 export function mountTransferCalculator(scope, catalog, today, draft, save) {
@@ -184,9 +241,11 @@ export function mountTransferCalculator(scope, catalog, today, draft, save) {
   const matches = form.querySelector("#transfer-school-matches");
   const exclusionList = form.querySelector("[data-exclusion-list]");
   const bonusDetails = form.querySelector("[data-calculator-bonus]");
-  const error = form.querySelector("[data-calculator-error]");
   const output = scope.querySelector("[data-calculator-output]");
   const title = scope.querySelector("#transfer-calculator-result-title");
+  const printButton = scope.querySelector("[data-calculator-print]");
+  const printSheet = scope.querySelector("[data-calculator-print-sheet]");
+  scope.append(printSheet);
   let rowId = 0;
   let hasResult = false;
 
@@ -224,26 +283,41 @@ export function mountTransferCalculator(scope, catalog, today, draft, save) {
       job:job.value, school:school.value, schoolQuery:schoolQuery.value, mode:periodMode.value,
       years:years.value, months:months.value, days:days.value, start:start.value, end:end.value,
       previous:previous.checked, bonus:bonus.value, bonusOpen:bonusDetails.open, exclusions:exclusions(), calculated:hasResult,
-      sourcesOpen:output.querySelector("details")?.open ?? false,
+      sourcesOpen:output.querySelector("[data-calculation-sources]")?.open ?? false,
+      periodOpen:output.querySelector("[data-period-breakdown]")?.open ?? false,
     });
   }
 
   function invalidate() {
     years.setCustomValidity("");
-    error.hidden = true;
+    for (const field of form.querySelectorAll('input[type="date"][aria-invalid]')) {
+      field.removeAttribute("aria-invalid");
+      form.querySelector(`#${field.id}-error`).hidden = true;
+    }
     if (hasResult) {
       output.innerHTML = "<p>입력이 바뀌었습니다. 전보 점수를 다시 계산해 주세요.</p>";
+      printSheet.hidden = printButton.hidden = true;
       hasResult = false;
     }
   }
 
+  function markDateError(field, message) {
+    const error = form.querySelector(`#${field.id}-error`);
+    field.setAttribute("aria-invalid","true");
+    error.textContent = message;
+    error.hidden = false;
+  }
+
   function calculate(focus) {
+    const excluded = exclusions();
     const dates = periodMode.value === "dates"
-      ? calculateTransferPeriod({start:start.value, end:end.value, exclusions:exclusions(), changeOn:rule.from})
+      ? calculateTransferPeriod({start:start.value, end:end.value, exclusions:excluded, changeOn:rule.from})
       : null;
     if (dates?.error) {
-      error.textContent = dates.error;
-      error.hidden = false;
+      const parent = dates.index === undefined ? form : exclusionList.children[dates.index];
+      const field = parent.querySelector(`[name="${dates.field}"]`);
+      markDateError(field,dates.error);
+      if (focus) field.focus();
       return false;
     }
     const period = dates ?? {years:Number(years.value), months:Number(months.value), days:Number(days.value)};
@@ -256,11 +330,14 @@ export function mountTransferCalculator(scope, catalog, today, draft, save) {
       if (focus) years.reportValidity();
       return false;
     }
-    output.innerHTML = calculatorResult(catalog, rule, today, result, dates, bonus.value !== "");
+    output.innerHTML = calculatorResult(catalog, rule, today, result, dates, bonus.value !== "", excluded);
+    printSheet.innerHTML = printSummary(catalog,rule,result,dates,bonus.value !== "");
+    printSheet.hidden = printButton.hidden = false;
     hasResult = true;
     if (focus) {
       title.focus({preventScroll:true});
-      title.scrollIntoView({block:"nearest"});
+      const stacked = title.getBoundingClientRect().top > form.getBoundingClientRect().bottom;
+      title.scrollIntoView({block:stacked ? "start" : "nearest"});
     }
     return true;
   }
@@ -283,7 +360,11 @@ export function mountTransferCalculator(scope, catalog, today, draft, save) {
   updateHistory();
   updatePeriods();
   previous.checked = !previous.disabled && Boolean(draft?.previous);
-  if (draft?.calculated && calculate(false)) output.querySelector("details").open = draft.sourcesOpen;
+  if (draft?.calculated && calculate(false)) {
+    output.querySelector("[data-calculation-sources]").open = draft.sourcesOpen;
+    const period = output.querySelector("[data-period-breakdown]");
+    if (period) period.open = draft.periodOpen ?? false;
+  }
 
   form.addEventListener("input", event => {
     if (event.target === job || event.target === school) previous.checked = false;
@@ -313,7 +394,9 @@ export function mountTransferCalculator(scope, catalog, today, draft, save) {
   });
   form.addEventListener("invalid", event => {
     if (event.target === bonus) bonusDetails.open = true;
+    if (event.target.type === "date") markDateError(event.target,"날짜를 입력하세요.");
   }, true);
+  printButton.addEventListener("click", () => window.print());
   bonusDetails.addEventListener("toggle", remember);
   output.addEventListener("toggle", remember, true);
   form.addEventListener("submit", event => {

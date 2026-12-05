@@ -7,6 +7,8 @@ import {
   transferCalculatorSchools, transferKinds, transferTabs,
 } from "../docs/assets/transfer-model.mjs";
 import { compareTransferData } from "../scripts/preview-transfer-changes.mjs";
+import { transferContext } from "../docs/assets/transfer-ui.mjs";
+import { searchAlternatives } from "../docs/assets/views.mjs";
 
 const data = name => JSON.parse(readFileSync(new URL(`../docs/data/${name}.json`, import.meta.url), "utf-8"));
 const transfers = data("transfers");
@@ -269,4 +271,55 @@ test("변경표는 새 판본을 직전 판본과 대조하고 양쪽의 원문�
   assert.equal(yeosu.entries.length,2);
   assert.equal(yeosu.entries[0].candidate.source.noticeNo,"제2026-46호");
   assert.equal(yeosu.entries[0].candidate.reference.page,13);
+});
+
+test("학교 질문과 다른 원문의 이름을 묶고 동명 학교와 분교를 구분한다", () => {
+  const regions = data("regions").regions;
+  const find = query => schoolResults(archive,new URLSearchParams(query),transfers.localRules,regions);
+  const question = find({q:"여수한려초 몇 급지?"});
+  assert.equal(question.lookup,"여수한려초");
+  assert.equal(question.count,1);
+  assert.equal(question.groups[0].length,3);
+  assert.equal(find({q:"여수 한려초 급지가 어떻게 되나요?"}).count,1);
+  const kyungho = find({q:"경호초",province:"전남",district:"여수"});
+  assert.equal(kyungho.count,2);
+  assert.deepEqual(kyungho.groups[0].map(item=>item.set.kind),["local","grade","grade","islands","rural"]);
+  assert.match(kyungho.groups[1][0].record.name,/분교장/);
+  const seoul = find({province:"서울"});
+  assert.equal(seoul.province,"서울");
+  assert.equal(seoul.count,0);
+  assert.equal(find({q:"경호초",province:"전남",district:"목포"}).count,0);
+  const fixture = {sets:[{id:"sample",kind:"grade",records:[
+    {name:"한려초",province:"전남",district:"여수"},{name:"한려초",province:"전남",district:"목포"},
+  ]}]};
+  assert.equal(schoolResults(fixture,new URLSearchParams({q:"한려초"})).count,2);
+});
+
+test("지역 기준일과 학교 판본의 조회 조건을 이어받고 다른 지역 표를 적용하지 않는다", () => {
+  const regions = data("regions").regions;
+  const catalog = {transfers,regions,regionById:new Map(regions.map(region=>[region.id,region]))};
+  const context = query => transferContext(catalog,new URLSearchParams(query),"2026-12-05");
+  assert.equal(context({region:"jeonnam",asOf:"2027-03-01"}).edition.id,"jne-2027");
+  const carried = context({set:"jne-school-2027",province:"전남",district:"여수",asOf:"2027-04-01"});
+  assert.deepEqual([carried.edition.id,carried.region.id,carried.district,carried.date],["jne-2027","jeonnam","여수","2027-04-01"]);
+  assert.equal(context({region:"seoul"}).edition,undefined);
+});
+
+test("선택한 검색 유형이 비어 있을 때만 다른 유형의 결과로 연결한다", () => {
+  const params = new URLSearchParams({q:"교감 자격연수",view:"schools"});
+  assert.match(searchAlternatives(params,{documents:5,schools:0,videos:13}),/자료 5건 보기.*영상 13건 보기/s);
+  assert.equal(searchAlternatives(params,{documents:5,schools:1,videos:13}),"");
+  assert.equal(searchAlternatives(params,{documents:5,schools:NaN,videos:13}),"");
+});
+
+test("제외 기간의 겹치는 날짜와 필드별 오류를 계산 결과에 제공한다", () => {
+  const values = {start:"2026-03-01",end:"2027-02-28",changeOn:"2027-03-01"};
+  const exclusions = [{from:"2026-09-01",to:"2026-09-30"},{from:"2026-09-15",to:"2026-10-01"}];
+  const result = calculateTransferPeriod({...values,exclusions});
+  assert.deepEqual(result.excludedPeriods,[{from:"2026-09-01",to:"2026-10-01",days:31}]);
+  assert.deepEqual(result.keptPeriods.map(period=>[period.from,period.to,period.days]),
+    [["2026-03-01","2026-08-31",184],["2026-10-02","2027-02-28",150]]);
+  assert.equal(calculateTransferPeriod({...values,start:"2027-03-01"}).field,"end");
+  const invalid = calculateTransferPeriod({...values,exclusions:[exclusions[0],{from:"2027-03-01",to:"2027-03-02"}]});
+  assert.deepEqual([invalid.field,invalid.index],["excludeFrom",1]);
 });

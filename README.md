@@ -28,6 +28,8 @@ node --test tests/model.test.mjs
 
 `tests/browser-check.mjs`는 Playwright Core를 사용합니다. `PLAYWRIGHT_MODULE`에 설치된 `playwright-core/index.mjs` 경로, `CHROME_PATH`에 사용할 Chromium 계열 브라우저 실행 파일 경로를 지정할 수 있습니다. `TEST_URL`의 기본값은 로컬 미리보기입니다. 공개 주소를 지정하면 배포 결과를 같은 동선으로 검사합니다. `AXE_MODULE`에 `axe-core/axe.min.js` 경로를, `SCREENSHOT_DIR`에 저장 폴더를 지정하면 접근성 자동 검사와 화면 캡처를 추가합니다.
 
+`node tests/ux-browser-check.mjs`로 조회 조건 전달, 통합검색, 계산 오류와 기간 검산, 페이지 공유, A4 요약, 모바일 영상 제목과 오프라인 조회를 검사합니다. 같은 `TEST_URL`과 브라우저 설정을 사용합니다.
+
 ## 교원 인사이동 자료 갱신
 
 전보 규정과 시·군별 월배점은 `docs/data/transfers.json`에, 학교별 인사 급지·지정 자료는 `docs/data/transfer-schools.json`에 있습니다. 학교 자료는 학교 검색을 열거나 통합검색에 검색어를 넣을 때 내려받습니다. 화면에 안내하는 자료 범위와 판본의 시행일은 JSON에서 관리합니다.

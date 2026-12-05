@@ -634,6 +634,7 @@ async function checkTransferCalculator(page, touch, label) {
   const submit = form.getByRole("button", {name:"전보 점수 계산",exact:true});
   const grade = page.locator("[data-calculator-grade]");
   const score = page.locator("[data-calculator-score]");
+  const output = page.locator("[data-calculator-output]");
   const previous = form.getByRole("checkbox", {name:"급지 개정 전후에 모두 근무했어요"});
   await school.waitFor();
   assert.equal(await school.inputValue(), "");
@@ -655,11 +656,11 @@ async function checkTransferCalculator(page, touch, label) {
   assert.equal(await page.locator("[data-calculator-regional]").textContent(), "2.4점");
   assert.equal(await page.locator(":focus").getAttribute("id"), "transfer-calculator-result-title");
   await choose(page.locator("summary").filter({hasText:"계산 근거 조항과 쪽수"}), touch);
-  await page.getByText(/제10조 <표 1> · PDF 9쪽/).waitFor();
-  await page.getByText(/제11조 제2항.*PDF 12쪽/).waitFor();
-  await page.getByText(/제13조 <표 2> · PDF 13쪽/).waitFor();
-  await page.getByText(/제12조 제1항 · PDF 12쪽/).waitFor();
-  await page.getByText("정기전보 기본 요건").waitFor();
+  await output.getByText(/제10조 <표 1> · PDF 9쪽/).waitFor();
+  await output.getByText(/제11조 제2항.*PDF 12쪽/).waitFor();
+  await output.getByText(/제13조 <표 2> · PDF 13쪽/).waitFor();
+  await output.getByText(/제12조 제1항 · PDF 12쪽/).waitFor();
+  await output.getByText("정기전보 기본 요건").waitFor();
   await screenshot(page, `${label}-yeosu-calculator`);
   await checkAxe(page, `${label} Yeosu calculator result`);
 
@@ -687,7 +688,7 @@ async function checkTransferCalculator(page, touch, label) {
   assert.equal(await score.textContent(), "12.36점");
   await page.getByText(/개정 전 가b급지 12.36점 · 개정 후 나c급지 10.92점/).waitFor();
   await choose(page.locator("summary").filter({hasText:"계산 근거 조항과 쪽수"}), touch);
-  await page.getByText(/제10조 제2항 · PDF 11쪽/).waitFor();
+  await output.getByText(/제10조 제2항 · PDF 11쪽/).waitFor();
   await school.selectOption("거문");
   assert.equal(await previous.isVisible(), false);
   await years.fill("3");
@@ -703,7 +704,7 @@ async function checkTransferCalculator(page, touch, label) {
   await choose(submit,touch);
   assert.equal(await score.textContent(),"5.7점");
   await page.getByText(/11개월 15일 → 12개월 인정/).waitFor();
-  await page.getByText(/입력 기간 기준 365일 미만/).waitFor();
+  await output.getByText(/입력 기간 기준 365일 미만/).waitFor();
   await choose(form.getByRole("button",{name:"제외 기간 추가"}),touch);
   await form.getByLabel("제외 시작일").fill("2026-09-01");
   await form.getByLabel("제외 마지막 날").fill("2026-09-30");
@@ -712,7 +713,7 @@ async function checkTransferCalculator(page, touch, label) {
   await choose(submit,touch);
   assert.equal(await score.textContent(),"5.425점");
   assert.equal(await page.locator("[data-calculator-bonus-score]").textContent(),"+ 0.2점");
-  await page.getByText(/제외 30일 · 인정 322일/).waitFor();
+  await output.getByText(/제외 30일 · 인정 322일/).waitFor();
   await screenshot(page,`${label}-yeosu-dates`);
   await checkAxe(page,`${label} Yeosu dates and bonus`);
   await pageIs(page, "교원 인사이동");
