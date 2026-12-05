@@ -1,10 +1,11 @@
 // 같은 주소의 다른 앱과 캐시 저장소를 같이 쓰므로 내 접두어 캐시만 지운다. 네트워크 우선(자료 JSON도 늘 최신).
-const CACHE = 'up-guide-v12';
+const CACHE = 'up-guide-v13';
 const CACHE_PREFIX = 'up-guide-v';
 const CORE = [
   './', './index.html', './assets/style.css', './assets/pretendard/pretendardvariable-dynamic-subset.css',
   './assets/app.mjs', './assets/model.mjs', './assets/views.mjs', './assets/video-player.mjs', './assets/comparison-view.mjs',
   './assets/transfer-model.mjs', './assets/transfer-views.mjs', './assets/transfer-ui.mjs', './assets/transfer-calculator.mjs',
+  './assets/transfer-documents.mjs', './assets/transfer-tenure.mjs',
   './data/sources.json', './data/guides.json', './data/regions.json', './data/rules.json', './data/professional.json', './data/transfers.json',
   './data/transfer-schools.json',
   './manifest.webmanifest', './ys-install.js', './ys-qr.js', './qr.svg', './icons/icon-192.png'

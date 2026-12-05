@@ -3,11 +3,12 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { isDate, parseRoute, ruleState, shorterQuestion } from "../docs/assets/model.mjs";
 import {
-  calculateTransferPeriod, calculateTransferScore, gradeLabels, gradeSelection, schoolResults,
+  calculateTransferPeriod, calculateTransferScore, calculateYeosuTenure, gradeLabels, gradeSelection, schoolResults,
   transferCalculatorSchools, transferKinds, transferTabs,
 } from "../docs/assets/transfer-model.mjs";
 import { compareTransferData } from "../scripts/preview-transfer-changes.mjs";
 import { transferContext } from "../docs/assets/transfer-ui.mjs";
+import { matchingSchoolChanges } from "../docs/assets/transfer-documents.mjs";
 import { searchAlternatives } from "../docs/assets/views.mjs";
 
 const data = name => JSON.parse(readFileSync(new URL(`../docs/data/${name}.json`, import.meta.url), "utf-8"));
@@ -26,7 +27,7 @@ test("교원 인사이동 자료의 판본·원문·검색 경로를 연결한�
 
   for (const entry of transfers.sources) {
     if (entry.supplied) {
-      assert.ok(entry.noticeNo && entry.locator, entry.id);
+      assert.ok(entry.title && entry.locator, entry.id);
     } else {
       assert.equal(new URL(entry.url).protocol, "https:");
     }
@@ -120,6 +121,44 @@ test("광주 11개 인사구역의 학교군·유치원군과 전남 인사 급�
   assert.equal(find({q:"충효분교",kind:"zone"}).items.find(({set}) => set === elementary)?.record.group, "동-5");
   assert.equal(find({kind:"grade",province:"전남",set:"jne-school-2027"}).count, 481);
   assert.equal(find({kind:"zone",province:"전남"}).conflict, true);
+});
+
+test("첨부 학교 급지 변동표는 시행일별 등재와 폐교를 원래 학교 판본과 일치시킨다", () => {
+  const changes = transfers.schoolChanges;
+  const roster = archive.sets.find(set=>set.id === changes.rosterSet);
+  assert.deepEqual(["2026","2027"].map(year=>matchingSchoolChanges(changes,"",year).length),[16,17]);
+  assert.equal(roster.records.length,481);
+  for (const change of changes.records) {
+    assert.ok(isDate(change.from),change.name);
+    const current = roster.records.find(record=>record.name === change.schoolQuery && record.district === change.district);
+    if (change.type === "close") {
+      assert.equal(change.schoolQuery,undefined);
+      assert.equal(change.grade,undefined);
+      continue;
+    }
+    assert.equal(current?.grade,change.grade,change.name);
+    assert.equal(current?.page,change.rosterPage,change.name);
+    if (change.from === "2027-03-01") assert.equal(current?.gradeHistory?.before,change.before,change.name);
+  }
+  const [closed] = matchingSchoolChanges(changes,"토지초 연곡분교","2026");
+  assert.equal(closed?.type,"close");
+  assert.equal(matchingSchoolChanges(changes,"토지초 연곡분교","2027").length,0);
+});
+
+test("여수시 서식 5는 학교별 포함 기간을 합산하고 30일마다 1개월로 환산한다", () => {
+  const calculate = (from,to) => calculateYeosuTenure([{from,to}]);
+  const units = ({years,months,days}) => [years,months,days];
+  assert.deepEqual(units(calculate("2028-02-01","2028-02-29")),[0,1,0]);
+  assert.deepEqual(units(calculate("2027-01-02","2027-01-31")),[0,0,29]);
+  assert.deepEqual(units(calculate("2026-08-31","2026-09-29")),[0,0,29]);
+  const first = {from:"2026-03-01",to:"2026-03-17"};
+  const second = {from:"2026-04-01",to:"2026-04-13"};
+  const total = calculateYeosuTenure([second,first]);
+  assert.deepEqual(units(total),[0,1,0]);
+  assert.equal(total.daysBeforeCarry,30);
+  assert.equal(total.rows[0].from,first.from);
+  assert.match(calculateYeosuTenure([first,{from:first.to,to:second.to}]).error,/겹칩니다/u);
+  assert.equal(calculate("2026-12-01","2026-11-30").field,"to");
 });
 
 test("지역 비교표의 공식 근거·학교별 예시와 전남 월배점이 수록 자료에 연결된다", () => {

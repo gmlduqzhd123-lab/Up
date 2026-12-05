@@ -1,6 +1,8 @@
 import { appliesOn, dayBefore, isDate, ruleState } from "./model.mjs";
 import { gradeLabels, gradeSelection, schoolQueryRegion, schoolResults, schoolSetProvinces, transferCalculatorJobs, transferKinds, transferTabs } from "./transfer-model.mjs";
 import { calculatorPage } from "./transfer-calculator.mjs";
+import { matchingSchoolChanges, schoolChangesPage, transferFormsPage } from "./transfer-documents.mjs";
+import { yeosuTenurePage } from "./transfer-tenure.mjs";
 import { calculatorRoute, options, referenceLink, references, sourceReviewed, time, transferContext, transferRoute } from "./transfer-ui.mjs";
 import { e, heading, route, ruleBadge, searchTypes, sharePageControl } from "./views.mjs";
 
@@ -355,6 +357,7 @@ function schoolMaterialOptions(allSets, selected) {
 }
 
 function schoolsPage(catalog, archive, status, params, today) {
+  if (params.get("view") === "changes") return schoolChangesPage(catalog,params);
   if (status === "error") return `<section class="panel stack" aria-labelledby="transfer-school-title">
     <h2 class="section-heading" id="transfer-school-title" tabindex="-1">학교별 자료를 불러오지 못했습니다</h2>
     <div><button type="button" class="button primary" data-action="retry-schools">다시 불러오기</button></div>
@@ -370,11 +373,13 @@ function schoolsPage(catalog, archive, status, params, today) {
   const selectedSet = setId ? activeSets[0] : undefined;
   const noticeSourceId = selectedSet?.noticeSourceId ?? (selectedSet?.kind === "zone" ? selectedSet.sourceId : undefined);
   const zoneScope = activeSets.length > 0 && activeSets.every(set=>set.kind === "zone");
+  const relevantChanges = province !== "광주" && q ? matchingSchoolChanges(catalog.transfers.schoolChanges,q,"").length : 0;
   return `<section class="stack" aria-labelledby="transfer-school-title">
     ${allSets.some(set=>set.kind === "zone") ? `<nav class="chips" aria-label="지역별 전보 학교 자료">
       <a class="chip" href="${transferRoute("schools",{q,kind:"grade",province:"전남"})}"${province === "전남" && activeSets.length && activeSets.every(set=>set.kind === "grade") ? ' aria-current="page"' : ""}>전남 인사 급지</a>
       <a class="chip" href="${gwangjuSchoolRoute(q)}"${province === "광주" && zoneScope ? ' aria-current="page"' : ""}>광주 학교군·유치원군</a>
       <a class="chip" href="#/regions/compare?topic=schools">전남·광주 기준 비교</a>
+      ${province !== "광주" ? `<a class="chip" href="${transferRoute("schools",{view:"changes",q:relevantChanges ? q : ""})}">${relevantChanges ? `검색 학교의 급지 변동 ${relevantChanges}건` : "전남 급지 변동표"}</a>` : ""}
     </nav>` : ""}
     <form class="panel transfer-school-form" data-form="transfer-schools" aria-label="학교별 인사 급지와 지정 이력 검색">
       <div class="form-field"><label for="transfer-school-query">${zoneScope ? "학교·유치원 이름 또는 인사구역" : "학교명 또는 시·군"}</label>
@@ -448,6 +453,7 @@ function localMovesPage(catalog, rule, params, today) {
       <div class="actions">
         ${rule.calculator ? `<a class="button primary" href="${calculatorRoute(rule.id,{job:transferCalculatorJobs.find(item => item.profileId === profile.id)?.id})}">전보 점수 계산기</a>` : ""}
         <a class="button" href="${transferRoute("schools",{set:rule.id})}">${e(rule.district)} 관내 학교 급지 검색</a>
+        ${rule.id === "yeosu-2027" ? '<a class="button" href="#/transfers/forms?local=yeosu-2027">여수 전보 서식 1~5</a>' : ""}
       </div>
       ${sharePageControl()}
     </header>
@@ -516,7 +522,10 @@ function movesPage(catalog, params, today) {
   return `<section class="stack" aria-labelledby="transfer-moves-title">
     <div class="transfer-summary">
       <h2 class="section-heading" id="transfer-moves-title">${scoped.length ? `${e(region.name)} ` : ""}전보·교류 기준과 서식</h2>
-      <a class="button" href="#/regions">전국 교육청 공식 자료</a>
+      <div class="actions">
+        ${regionId !== "gwangju" ? '<a class="button" href="#/transfers/forms">전보 내신서 작성·서식</a>' : ""}
+        <a class="button" href="#/regions">전국 교육청 공식 자료</a>
+      </div>
     </div>
     ${(regionId === "gwangju" ? [] : localRules).map(item => `<div class="panel transfer-summary">
       <div class="stack"><h3>${e(item.year)}학년도 ${e(item.district)} 관내 전보</h3>
@@ -561,7 +570,8 @@ export function transferPage(catalog, archive, status, tab, params, today) {
     case "rural": content = ruralPage(catalog, region); break;
     case "islands": content = islandsPage(catalog, region); break;
     case "moves": content = movesPage(catalog, params, today); break;
-    case "calculator": content = calculatorPage(catalog, params, today); break;
+    case "forms": content = transferFormsPage(catalog, params); break;
+    case "calculator": content = params.get("view") === "tenure" ? yeosuTenurePage(catalog) : calculatorPage(catalog, params, today); break;
     default: content = gradePage(catalog, params, today);
   }
   return `<div class="shell subpage transfer-page${tab === "calculator" ? " transfer-calculator-page" : ""}">
@@ -570,7 +580,7 @@ export function transferPage(catalog, archive, status, tab, params, today) {
       <nav class="chips transfer-tabs" aria-label="교원 인사이동 자료 유형">
         ${Object.entries(transferTabs).map(([key, label]) => `<a class="chip" href="${transferTabHref(catalog,tab,key,params,today)}"${tab === key ? ' aria-current="page"' : ""}>${key === "grades" && region?.id === "gwangju" ? "전보 인사구역" : e(label)}</a>`).join("")}
       </nav>
-      ${tab !== "schools" && tab !== "calculator" ? `<nav class="chips" aria-label="교원 인사이동 관할">
+      ${tab !== "schools" && tab !== "calculator" && tab !== "forms" ? `<nav class="chips" aria-label="교원 인사이동 관할">
         <a class="chip" href="${transferRoute(tab,{region:"jeonnam",asOf:params.get("asOf")})}"${region?.id === "jeonnam" && (tab !== "moves" || params.has("region") || params.has("edition") || params.has("local")) ? ' aria-current="page"' : ""}>전남 기준</a>
         <a class="chip" href="${transferRoute(tab,{region:"gwangju"})}"${region?.id === "gwangju" ? ' aria-current="page"' : ""}>광주 기준</a>
         <a class="chip" href="#/regions/compare?topic=transfer">전남·광주 기준 비교</a>

@@ -5,6 +5,7 @@ import { transferTabs } from "./transfer-model.mjs";
 import { mountTransferCalculator } from "./transfer-calculator.mjs";
 import { integratedSchoolSearch, transferPage } from "./transfer-views.mjs";
 import { transferContext } from "./transfer-ui.mjs";
+import { mountYeosuTenure } from "./transfer-tenure.mjs";
 import { personnelComparisonPage } from "./comparison-view.mjs";
 
 const main = document.querySelector("#main-content");
@@ -103,7 +104,7 @@ async function loadSchools() {
     schoolStatus = "error";
   }
   const { segments, params } = parseRoute(window.location.hash);
-  if (segments.length === 2 && segments[0] === "transfers" && segments[1] === "schools") {
+  if (segments.length === 2 && segments[0] === "transfers" && segments[1] === "schools" && params.get("view") !== "changes") {
     const wasFocused = main.contains(document.activeElement);
     render({ focus:wasFocused });
   } else if (segments.length === 1 && segments[0] === "search") {
@@ -313,7 +314,7 @@ async function copyPageLink(button) {
   const {segments, params} = parseRoute(url.hash);
   if (segments[0] === "transfers" && segments[1] === "calculator") {
     const local = catalog.transfers.localRules.find(rule=>rule.id === params.get("local") && rule.calculator)?.id;
-    url.hash = makeRoute("transfers/calculator",{local});
+    url.hash = makeRoute("transfers/calculator",{local,view:params.get("view") === "tenure" ? "tenure" : ""});
   }
   try {
     await navigator.clipboard.writeText(url.href);
@@ -336,7 +337,7 @@ function render({ focus = false, focusId = "" } = {}) {
   const { segments, params } = parseRoute(window.location.hash);
   const needsVideos = segments[0] === "videos" || (segments[0] === "search" && params.get("q")?.trim());
   if (segments.length === 1 && needsVideos && videoStatus === "idle") loadVideos();
-  const needsSchools = (segments[0] === "transfers" && segments[1] === "schools") ||
+  const needsSchools = (segments[0] === "transfers" && segments[1] === "schools" && params.get("view") !== "changes") ||
     (segments[0] === "search" && params.get("q")?.trim());
   if (segments.length <= 2 && needsSchools && schoolStatus === "idle") loadSchools();
   const section = segments[0] === "glossary" ? "guide" : segments[0];
@@ -351,6 +352,8 @@ function render({ focus = false, focusId = "" } = {}) {
     document.fonts?.ready.then(scheduleVideoTitles);
   }
   if (section === "transfers" && segments[1] === "calculator") {
+    const tenureForm = main.querySelector("[data-transfer-tenure]");
+    if (tenureForm) mountYeosuTenure(tenureForm);
     const form = main.querySelector("[data-transfer-calculator]");
     if (form) {
       const preset = [form.dataset.transferCalculator,form.elements.job.value,form.elements.school.value];
@@ -387,7 +390,7 @@ function render({ focus = false, focusId = "" } = {}) {
     if (!focusId) window.scrollTo(0, 0);
     const target = document.getElementById(focusId) ?? title ?? main;
     target.focus();
-    if (["video-results-title","transfer-rates-title","transfer-school-title","integrated-school-title","transfer-calculator-result-title"].includes(target.id)) {
+    if (["video-results-title","transfer-rates-title","transfer-school-title","integrated-school-title","transfer-calculator-result-title","school-changes-title"].includes(target.id)) {
       target.scrollIntoView({block:"start"});
     }
   }
@@ -551,6 +554,11 @@ main.addEventListener("submit", event => {
     const prev = values.get("asOf");
     const asOf = edition ? (appliesOn(edition,prev) ? prev : edition.from) : "";
     navigate(makeRoute("transfers/schools", {q, set:kind ? "" : choice, kind, province, district, asOf}), "transfer-school-title");
+  } else if (form.dataset.form === "transfer-changes") {
+    event.preventDefault();
+    const values = new FormData(form);
+    const q = String(values.get("q") ?? "").trim().slice(0,80);
+    navigate(makeRoute("transfers/schools",{view:"changes",q,year:values.get("year")}),"school-changes-title");
   }
 });
 

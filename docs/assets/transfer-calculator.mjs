@@ -43,6 +43,10 @@ export function calculatorPage(catalog, params, today) {
     <div class="transfer-calculator-heading">
       <h2 class="section-heading" id="transfer-calculator-title" tabindex="-1">${e(rule.district)} 관내 전보 점수 계산기</h2>
       ${edition(rule,today)}
+      ${rule.id === "yeosu-2027" ? `<div class="actions">
+        <a class="button" href="${transferRoute("calculator",{local:rule.id,view:"tenure"})}">여수시 근속기간 계산</a>
+        <a class="button" href="${transferRoute("forms",{local:rule.id})}">여수 전보 서식 1~5</a>
+      </div>` : ""}
     </div>
     <div class="two-column transfer-calculator-layout">
       <form class="panel stack transfer-calculator-form" data-transfer-calculator="${e(rule.id)}" aria-label="여수 관내 전보 점수 입력">

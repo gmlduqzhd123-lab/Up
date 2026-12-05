@@ -119,6 +119,62 @@
       "reviewedOn": "2026-12-05"
     },
     {
+      "id": "move-jne27-system-notice",
+      "title": "2027 유·초등 인사시스템 설명 자료 안내",
+      "agency": "전남광주통합특별시교육청 유아초등교육과",
+      "locator": "2027. 3. 1.자 인사자료 작성 안내 붙임 5 · 설명서·영상 공식 안내",
+      "url": "https://www.jge.go.kr/upload/jgemain/na/bbs_1099/ntt_5200903/doc_a569ce41-a8b7-4bfc-be57-bcbae2a51db31795a6729b98759.pdf",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-jne27-system-manual",
+      "title": "2027 유·초등 인사시스템 학교용 설명서",
+      "agency": "전남광주통합특별시교육청 유아초등교육과",
+      "locator": "교감·교사 학교용 PDF 37쪽",
+      "url": "https://works.do/5JPqGiV",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-jne27-system-video",
+      "title": "2027 유·초등 인사시스템 공식 설명 영상",
+      "agency": "전남광주통합특별시교육청 유아초등교육과",
+      "locator": "인사시스템 설명 자료 안내 붙임 5의 영상",
+      "url": "https://youtu.be/Tf33i4nbG-8",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-jne27-grade-changes",
+      "title": "2027학년도 유·초등 학교인사급지 변동 사항",
+      "agency": "전남광주통합특별시교육청 유아초등교육과",
+      "locator": "제공 붙임 2 HWPX · 2026학년도 대비 변동 사항 표 13개 시·군",
+      "supplied": true,
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-jne27-secondary",
+      "title": "2027 전남 중등 인사관리기준의 초·중등 연계 조항",
+      "agency": "전남광주통합특별시교육청 중등교육과",
+      "locator": "제공 HWP · 제32조 제3항, 제37조, 제51조",
+      "supplied": true,
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-yeosu27-forms",
+      "title": "2027. 3. 1.자 여수 관내 인사자료표",
+      "agency": "전남광주통합특별시여수교육지원청 교육지원과",
+      "locator": "제공 XLSM · 교사 서식 1~4와 참고자료 배점표",
+      "supplied": true,
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-yeosu27-tenure",
+      "title": "여수시 근속기간 서식 5",
+      "agency": "전남광주통합특별시여수교육지원청 교육지원과",
+      "locator": "제공 XLSM · 근속일수 계산기 C5~D8, AL21~AM51 및 출력폼",
+      "supplied": true,
+      "reviewedOn": "2026-12-05"
+    },
+    {
       "id": "move-yeosu27",
       "title": "2027학년도 여수교육지원청 교육공무원 인사관리기준",
       "agency": "전남광주통합특별시여수교육지원청",
@@ -152,6 +208,7 @@
       "limitsNote": "일반 교사 <표 1> 기준입니다. 나-A는 법정도서 또는 나-C 근무 이력 등 별도 요건을 충족하는 경우입니다. 비교과·특수학교 및 여수의 근속 산정 예외는 제34조에서 확인하세요.",
       "notes": [
         "여수의 상암·중흥·묘도는 원문에서 읍·면 소재 학교로 봅니다.",
+        "가-D 구역 근속상한은 8년입니다. 1999년 2월 28일 이전 가-D 구역 내 다른 시·군으로 이동한 교원은 해당 시·군 8년 또는 가 권역 13년 근무 시 만료로 봅니다. 세부 적용은 제34조 제1항 제7호를 확인하세요.",
         "화순의 벽지 라(d) 적용 학교는 원문에 따른 배정 비율이 있습니다."
       ],
       "rows": [
@@ -1746,6 +1803,126 @@
       }
     ]
   },
+  "schoolChanges": {
+    "sourceId": "move-jne27-grade-changes",
+    "noticeSourceId": "jne-2027-school-post",
+    "rosterSet": "jne-school-2027",
+    "records": [
+      {"district":"목포","name":"목포중앙초등학교","from":"2027-03-01","type":"change","before":"b","grade":"c","schoolQuery":"목포중앙","rosterPage":2},
+      {"district":"목포","name":"목포상동초등학교","from":"2027-03-01","type":"change","before":"b","grade":"c","schoolQuery":"목포상동","rosterPage":2},
+      {"district":"목포","name":"목포신흥초등학교","from":"2027-03-01","type":"change","before":"a","grade":"b","schoolQuery":"목포신흥","rosterPage":2},
+      {"district":"목포","name":"목포한빛초등학교","from":"2027-03-01","type":"change","before":"a","grade":"b","schoolQuery":"목포한빛","rosterPage":2},
+      {"district":"여수","name":"안일초등학교","from":"2026-03-01","type":"change","before":"d","grade":"c","schoolQuery":"안일","rosterPage":4},
+      {"district":"여수","name":"시전초등학교","from":"2027-03-01","type":"change","before":"a","grade":"b","schoolQuery":"시전","rosterPage":4},
+      {"district":"여수","name":"무선초등학교","from":"2027-03-01","type":"change","before":"a","grade":"b","schoolQuery":"무선","rosterPage":4},
+      {"district":"여수","name":"여수송현초등학교","from":"2027-03-01","type":"change","before":"b","grade":"a","schoolQuery":"여수송현","rosterPage":4},
+      {"district":"여수","name":"예울초등학교","from":"2027-03-01","type":"change","before":"b","grade":"a","schoolQuery":"예울","rosterPage":4},
+      {"district":"순천","name":"순천남산초등학교","from":"2027-03-01","type":"change","before":"b","grade":"a","schoolQuery":"순천남산","rosterPage":6},
+      {"district":"순천","name":"순천용당초등학교","from":"2027-03-01","type":"change","before":"b","grade":"a","schoolQuery":"순천용당","rosterPage":6},
+      {"district":"순천","name":"순천연향초등학교","from":"2027-03-01","type":"change","before":"a","grade":"b","schoolQuery":"순천연향","rosterPage":6},
+      {"district":"순천","name":"순천신흥초등학교","from":"2027-03-01","type":"change","before":"a","grade":"b","schoolQuery":"순천신흥","rosterPage":6},
+      {"district":"순천","name":"주암초등학교","from":"2027-03-01","type":"change","before":"b","grade":"c","schoolQuery":"주암","rosterPage":6},
+      {"district":"광양","name":"광양황금초등학교","from":"2027-03-01","type":"open","grade":"c","schoolQuery":"광양황금","rosterPage":10},
+      {"district":"구례","name":"토지초등학교연곡분교장","from":"2026-03-01","type":"close"},
+      {"district":"고흥","name":"남양초등학교우도분교장","from":"2026-03-01","type":"close"},
+      {"district":"화순","name":"화순초등학교이서분교장","from":"2026-03-01","type":"change","before":"e","grade":"d","schoolQuery":"화순(이서)","rosterPage":22},
+      {"district":"해남","name":"현산초등학교현산남분교장","from":"2026-03-01","type":"close"},
+      {"district":"무안","name":"무안사랑초등학교","from":"2026-03-01","type":"open","grade":"a","schoolQuery":"무안사랑","rosterPage":32},
+      {"district":"무안","name":"무안사랑유치원","from":"2026-03-01","type":"open","grade":"a","schoolQuery":"무안사랑유치원","rosterPage":32},
+      {"district":"무안","name":"무안초등학교","from":"2027-03-01","type":"change","before":"a","grade":"b","schoolQuery":"무안","rosterPage":32},
+      {"district":"장성","name":"월평초등학교","from":"2027-03-01","type":"change","before":"a","grade":"b","schoolQuery":"월평","rosterPage":38},
+      {"district":"장성","name":"장성가온초등학교","from":"2027-03-01","type":"open","grade":"a","schoolQuery":"장성가온","rosterPage":38},
+      {"district":"완도","name":"노화중앙초등학교","from":"2026-03-01","type":"close"},
+      {"district":"완도","name":"넙도초등학교서리분교장","from":"2026-03-01","type":"change","before":"i","grade":"h","schoolQuery":"넙도(서리)","rosterPage":40},
+      {"district":"완도","name":"넙도초등학교","from":"2026-03-01","type":"change","before":"h","grade":"g","schoolQuery":"넙도","rosterPage":40},
+      {"district":"완도","name":"금일초등학교","from":"2026-03-01","type":"change","before":"g","grade":"f","schoolQuery":"금일","rosterPage":40},
+      {"district":"완도","name":"금일동초등학교","from":"2026-03-01","type":"change","before":"g","grade":"f","schoolQuery":"금일동","rosterPage":40},
+      {"district":"진도","name":"조도초등학교거차분교장","from":"2026-03-01","type":"change","before":"i","grade":"h","schoolQuery":"조도(거차)","rosterPage":42},
+      {"district":"신안","name":"흑산초등학교영산분교장","from":"2026-03-01","type":"close"},
+      {"district":"신안","name":"임자초등학교","from":"2026-03-01","type":"change","before":"g","grade":"d","schoolQuery":"임자","rosterPage":44},
+      {"district":"신안","name":"임자남초등학교","from":"2026-03-01","type":"change","before":"g","grade":"d","schoolQuery":"임자남","rosterPage":44}
+    ]
+  },
+  "filingGuide": {
+    "stages": [
+      {
+        "title": "교감이 대상자와 담당자 확인",
+        "locator": "설명서 6~11쪽",
+        "items": [
+          "교원명부에서 교사 종별과 인사기록을 확인하고, 수정할 사항은 정정을 요청합니다.",
+          "내신 대상자를 선정하고 학교의 인사 담당자와 직위별 교육지원청 담당자를 확인합니다. 교감·원감이 없는 기관은 교장·원장 담당 여부를 챙깁니다."
+        ]
+      },
+      {
+        "title": "교사가 내신서 작성·제출",
+        "locator": "설명서 13~28쪽",
+        "items": [
+          "본인의 교원명부와 근속기간을 확인합니다. 권역·구역·시·군이 함께 만료되면 권역, 구역과 시·군이 함께 만료되면 구역을 선택합니다.",
+          "전보종류와 희망지를 작성합니다. 설명서의 희망지 1~4 칸은 1차 희망이며 추가희망과 구분합니다. 직권 전보는 희망지를 비웁니다.",
+          "전보종류 1과 다른 권역을 추가로 희망할 때 전보종류 2를 작성합니다. 이 경우 인사자료표 1·2에 각 전보 유형의 점수와 부가점을 모두 기입합니다. 근무지역점에 입력하는 인정 경력은 최대 96개월입니다.",
+          "증빙 PDF를 첨부한 뒤 저장과 제출을 차례로 완료하고 개인 내신서를 출력합니다. 학교 제출 전에 보완할 때는 제출을 취소한 뒤 수정·재제출합니다."
+        ]
+      },
+      {
+        "title": "교감이 확인·마감·제출",
+        "locator": "설명서 30~35쪽",
+        "items": [
+          "학교 내신서 관리에서 개인 제출 여부와 본문·첨부를 확인하고, 대상자 수를 개인 내신서 출력물과 대조합니다.",
+          "교사 직위별 교육지원청 담당자를 확인한 뒤 학교 내신서를 마감하고 제출합니다.",
+          "다운로드한 인사자료표 Excel과 개인 내신서 출력물을 대조합니다. 증빙과 원본대조필을 확인하고 정정이 필요한 건은 담당자와 확인합니다."
+        ]
+      }
+    ],
+    "evidence": [
+      [
+        "좋은수업실천연구 · 직무연수",
+        "NEIS에 미등재된 실적은 수업 증빙 또는 이수증을 준비합니다. 교감 원본대조필 대상입니다."
+      ],
+      [
+        "전보 거주부가점",
+        "주민등록초본을 준비합니다."
+      ],
+      [
+        "초·중통합운영학교 겸임수업",
+        "겸임수업 내부결재 공문 등 실적 증빙을 준비합니다. 교감 원본대조필 대상입니다."
+      ],
+      [
+        "다자녀 부가점",
+        "상세 주민등록등본 또는 가족관계증명서를 준비합니다."
+      ],
+      [
+        "전보 특례 · 유예",
+        "해당 조항과 2027학년도 작성 안내에서 요구하는 증빙을 준비합니다."
+      ]
+    ],
+    "yeosuForms": [
+      [
+        "서식 1",
+        "교사 인사자료표",
+        "현임교·전보 유형과 희망지, 근무기간, 경력점·지역점 및 해당 가산점을 작성합니다."
+      ],
+      [
+        "서식 2",
+        "전보 특례자 명단",
+        "특례 해당자의 직위, 재직 학교와 적용 사유를 학교에서 확인합니다."
+      ],
+      [
+        "서식 3",
+        "전보 유예자 명단",
+        "유예 해당자의 직위, 재직 학교와 적용 사유를 학교에서 확인합니다."
+      ],
+      [
+        "서식 4",
+        "전체 인사자료표",
+        "학교 내신 대상자의 작성 내용과 점수를 명단과 대조합니다."
+      ],
+      [
+        "서식 5",
+        "여수시 근속기간",
+        "학교별 인정 근속 구간을 입력해 연·월·일을 합산하고, 출력용 서식의 확인란을 작성합니다."
+      ]
+    ]
+  },
   "briefs": [
     {
       "id": "regular-jeonnam",
@@ -1756,6 +1933,8 @@
       "details": [
         "가-A·B·C 구역에서 가-D 구역으로 전보를 희망하면 각 구역에서 얻은 근무지역점을 합산합니다.",
         "전보 점수에는 근무지역점 외에 교육활동유공실적점, 경력·다자녀·영재교육원·늘봄전담실장 부가점이 있습니다.",
+        "전보용 교육활동유공실적점은 좋은수업실천연구 1회 0.5점·연 최대 1점, 직무연수 연 60시간 이상 0.5점입니다. 연 합계 최대 1.5점, 평정 합계 최대 3점이며 현임교 실적과 만료자 예외는 제35조 제2항을 확인합니다.",
+        "사서·보건·영양·전문상담교사의 초·중등 간 교류 전보는 별도 계획을 적용합니다. 영양교사는 유치원과 초등학교를 통합해 전보합니다.",
         "교사 전보 동점자는 현임 인사권역 근속경력이 많은 사람, 생년월일이 빠른 사람 순입니다. 유예와 특례는 제39~40조를, 인사자료표와 제출 서식은 3월 1일자 안내를 확인하세요."
       ],
       "references": [
@@ -1785,6 +1964,10 @@
       "scope": "2027학년도 · 종전 전남 관할",
       "title": "2027학년도 신규교사 배정과 기준 적용",
       "body": "2027학년도 전남 임용시험 합격 후 임용후보자명부에 등재된 사람은 종전 전남 관할에 배정·임용됩니다. 처음 임용된 날부터 8년간 종전 전남 관할에서 근무하는 기간의 인사에는 이 기준을 적용합니다.",
+      "details": [
+        "제5조 제2·3항에 따라 지역이나 근무기관이 정해진 교원은 모성보호·육아 등 정해진 사유에 해당할 때 해당 지역 또는 근무기관 외로 전보될 수 있습니다.",
+        "제4조는 전남광주통합특별시교육청 공무원 행동강령 제8조의 인사 청탁 금지 규정을 인용합니다."
+      ],
       "references": [
         {
           "sourceId": "jne-2027-scope",
@@ -1793,12 +1976,81 @@
         {
           "sourceId": "move-jne27-pdf",
           "page": 8,
-          "label": "제5조 제6항 신규교사 배정·임용"
+          "label": "제4조·제5조 배정·임용과 전보 예외"
         },
+        {"sourceId": "appointment-regional-exception", "label": "교육공무원임용령 제13조의3 제9항"},
         {
           "sourceId": "move-jne27-july",
           "label": "7월 최초 공고(첨부 원문)"
         }
+      ]
+    },
+    {
+      "id": "combined-school-teaching",
+      "region": "jeonnam",
+      "scope": "2027학년도 · 종전 전남 유·초등 교사 전보",
+      "title": "초·중통합운영학교 겸임수업 부가점",
+      "body": "초·중통합운영학교에서 중학교 수업을 겸임하는 초등교사는 인정 경력에 월 0.05점을 받으며 상한은 3점입니다. 2026년 3월 1일자부터 해당 겸임수업을 담당한 교사에게 적용합니다.",
+      "references": [
+        {"sourceId": "move-jne27-pdf", "page": 26, "label": "제35조 제3항 제4호 · 월배점과 상한"},
+        {"sourceId": "move-jne27-pdf", "page": 38, "label": "부칙 제3조 · 적용 경력"}
+      ]
+    },
+    {
+      "id": "jeonnam-career-transfer-bonuses",
+      "region": "jeonnam",
+      "scope": "종전 전남 유·초등 교사 전보 · 적용일별 배점",
+      "title": "장기근무·영재교육원 전보 부가점",
+      "body": "2027년 3월 1일부터 c급지 학교에서 근속상한 이상을 근무했을 때 장기근무 부가점은 소재지가 시면 3점, 군이면 4점입니다.",
+      "details": [
+        "장흥·강진·해남은 근속상한을 채운 c-1급지에 20점, c-2급지에 25점을 1회 적용합니다.",
+        "영재교육원에서 2년 이상 근무한 교사는 월 0.1점입니다. 3년 이상 근속 후 다른 구역의 영재교육원 근무를 희망할 때 적용되는 연 10점 조항은 2028년 3월 1일부터 삭제됩니다."
+      ],
+      "references": [
+        {"sourceId": "move-jne27-pdf", "page": 25, "label": "제35조 제3항 · 장기근무 부가점"},
+        {"sourceId": "move-jne27-pdf", "page": 26, "label": "제35조 제5항 · 영재교육원 부가점"},
+        {"sourceId": "move-jne27-pdf", "page": 38, "label": "부칙 제4조 · 2028년 개정 적용일"}
+      ]
+    },
+    {
+      "id": "jeonnam-transfer-exceptions",
+      "region": "jeonnam",
+      "scope": "2027학년도 · 종전 전남 유·초등",
+      "title": "비정기 전보·전직, 전보 유예와 특례",
+      "body": "임용권자가 필요성을 인정하고 인사위원회가 심의한 경우, 근속 1년 이내에도 비정기 전보·전직이 가능합니다.",
+      "details": [
+        "창의융합교육관·글로컬교육센터 현 근무자는 제39조 제7호에 따라 전보 유예를 희망할 수 있습니다. 해당 기관에 근무 희망자가 있거나 동일 사유로 3년 이상 유예된 경우 등 조항의 제외 요건을 함께 확인하세요.",
+        "권역 간 전보 특례 3순위는 배우자가 근무 중인 나-C 구역 시·군으로 합치는 경우를 포함합니다. 부부교원이 나-C 구역의 같은 시·군으로 동시에 희망하는 경우를 다루던 제40조 제1항 제3호 나목은 2027년 3월 1일부터 삭제됩니다."
+      ],
+      "references": [
+        {"sourceId": "move-jne27-pdf", "page": 11, "label": "제13조 제6호 · 비정기 전보·전직"},
+        {"sourceId": "move-jne27-pdf", "page": 28, "label": "제39조 제7호 · 전보 유예"},
+        {"sourceId": "move-jne27-pdf", "page": 29, "label": "제40조 제1항 제3호 · 전보 특례"}
+      ]
+    },
+    {
+      "id": "jeonnam-principal-transfer-order",
+      "region": "jeonnam",
+      "scope": "2027학년도 · 종전 전남 교장·유치원 원장",
+      "title": "교장·원장 전보대상자명부 순서",
+      "body": "교장은 시·군·구역별로 관내 현임교 만료자, 관내 희망자, 관외 현임교 만료자, 관외 희망자 순입니다. 같은 순위에서는 전보 점수가 높은 순입니다.",
+      "details": ["유치원 원장은 만료자, 희망자 순으로 나누고 각각 점수가 높은 순으로 작성합니다."],
+      "references": [
+        {"sourceId": "move-jne27-pdf", "page": 14, "label": "제19조 · 교장·원장 명부 작성"}
+      ]
+    },
+    {
+      "id": "elementary-secondary-transfer",
+      "region": "jeonnam",
+      "scope": "2027학년도 · 종전 전남 초·중등 연계",
+      "title": "초등교사의 중등 전직과 비교과 교류",
+      "body": "도내 초등학교 교사가 중등교원 자격증을 갖고 전직을 희망하면 교원 수급상 필요에 따라 전직 임용될 수 있습니다. 중등으로 전직한 교사의 초등 경력 지역평정점은 전임교와 가장 가까운 중등학교를 기준으로 산출합니다.",
+      "details": [
+        "사서·보건·영양·전문상담의 초·중등 교류 전보는 별도 계획을 적용합니다. 전문상담(순회)은 초·중등과 교육지원청 사이의 교류 전보 조항을 함께 확인합니다."
+      ],
+      "references": [
+        {"sourceId": "move-jne27-secondary", "label": "제공 중등 기준 · 제32·37·51조"},
+        {"sourceId": "move-jne27-pdf", "page": 27, "label": "전남 유·초등 제37조 제4항"}
       ]
     },
     {
@@ -1835,12 +2087,14 @@
       "scope": "2027. 3. 1.자 · 전남 유·초등",
       "title": "종전 전남·광주 관할구역 간 교류·교환",
       "body": "전남 기준 제62조는 종전 관할구역 간 인사교류를 별도 계획에 따르도록 합니다. 2027년 3월 1일자 전남 유·초등 계획에서 신청 대상, 제출 자료, 교류·교환 절차를 확인할 수 있습니다.",
+      "details": ["2027학년도부터 타 시·도 교류 조항 중 광주광역시의 별거 기준일을 별도로 정하던 제50조 제3항이 삭제됩니다."],
       "references": [
         {
           "sourceId": "move-jne27-pdf",
           "page": 36,
           "label": "제62조"
         },
+        {"sourceId": "move-jne27-pdf", "page": 34, "label": "제50조 · 별거 기간과 개정 조항"},
         {
           "sourceId": "move-jne-gj",
           "label": "교류·교환 계획 및 서식"
@@ -1915,6 +2169,26 @@
     }
   ],
   "searchEntries": [
+    {
+      "path": "forms",
+      "title": "2027 전남 유·초등 인사시스템 작성과 여수 전보 서식",
+      "summary": "교사 작성·제출, 교감 확인·마감, 전보 증빙과 여수 관내 교사 서식 1~5",
+      "aliases": ["인사시스템", "전보 내신서 작성", "개인 내신서 제출", "전보 증빙", "전보 인사자료표", "여수 관내 엑셀"]
+    },
+    {
+      "path": "schools",
+      "title": "2026·2027 전남 학교 급지 변동표",
+      "summary": "두 학년도의 급지 변경과 신설·폐교 33건",
+      "aliases": ["학교인사급지 변동 사항", "전남 급지 변동", "학교 폐교", "2027 학교 신설", "학교 급지 변동표"],
+      "params": {"view": "changes"}
+    },
+    {
+      "path": "calculator",
+      "title": "여수시 근속기간 서식 5 계산",
+      "summary": "여수 근무 날짜를 여러 기간으로 입력해 시 근속기간을 연·월·일로 합산",
+      "aliases": ["여수시 근속기간", "여수시 근속일수", "서식5", "여수 근속 계산기"],
+      "params": {"local": "yeosu-2027", "view": "tenure"}
+    },
     {
       "path": "schools",
       "title": "2027 광주 학교군·유치원군 인사구역",

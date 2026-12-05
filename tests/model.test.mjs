@@ -51,6 +51,14 @@ test("교육전문직 자료가 17개 권역과 공식 출처에 연결되고 �
   const index = makeSearchIndex(catalog, catalog.professionalReviewedOn);
   assert.equal(search(index, "광주 장학사", "professional")[0].href, "#/professional/regions?region=gwangju");
   assert.ok(search(index, "장학관 자격", "professional").some(item => item.href === "#/professional/qualifications"));
+  const jeonnam = catalog.professionalRegions.find(item=>item.id === "jeonnam");
+  const source = allSources.find(item=>item.id === "jne-2027-professional");
+  assert.ok(jeonnam.sourceIds.includes(source.id));
+  assert.equal(new URL(source.url).hash,"#page=18");
+  for (const [guideId, text] of [["supervisor","현임 기관 4년"],["return","정년 1년 전"]]) {
+    const guide = catalog.professionalGuides.find(item=>item.id === guideId);
+    assert.ok(guide.blocks.some(block=>block.sources.includes(source.id) && JSON.stringify(block).includes(text)));
+  }
 });
 
 test("2027년 전남 인사 길잡이와 공고, 시행일 및 서식을 연결한다", () => {

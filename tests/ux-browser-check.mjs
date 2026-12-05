@@ -88,6 +88,82 @@ async function review(name, viewport, touch) {
     await page.goBack();
     await schoolComparison.getByRole("link",{name:"광주동초 인사구역 보기",exact:true}).waitFor();
 
+    await activate(page.getByRole("link",{name:"전남 급지 변동표",exact:true}));
+    const changeTable = page.getByRole("table",{name:"전남 학교 급지 변동표",exact:true});
+    await changeTable.waitFor();
+    await page.getByRole("status").filter({hasText:/^33건$/}).waitFor();
+    const changes = page.getByRole("form",{name:"학교 급지 변동 검색"});
+    const changeYear = changes.getByLabel("변동 시행 학년도");
+    const changeSearch = changes.getByRole("button",{name:"변동 검색",exact:true});
+    await changeYear.selectOption("2027");
+    await activate(changeSearch);
+    await page.getByRole("status").filter({hasText:/^17건$/}).waitFor();
+    const sijeonChange = changeTable.getByRole("row").filter({hasText:"시전초등학교"});
+    await sijeonChange.getByText("a → b",{exact:true}).waitFor();
+    await activate(sijeonChange.getByRole("link",{name:"시전초등학교",exact:true}));
+    const sijeonSchool = page.locator(".school-record").filter({has:page.getByRole("heading",{name:"시전",exact:true})});
+    await sijeonSchool.getByText("b급지",{exact:true}).waitFor();
+    await page.goBack();
+    await page.getByRole("status").filter({hasText:/^17건$/}).waitFor();
+    await changeYear.selectOption("2026");
+    await activate(changeSearch);
+    await page.getByRole("status").filter({hasText:/^16건$/}).waitFor();
+    await changes.getByRole("searchbox").fill("토지초 연곡분교");
+    await activate(changeSearch);
+    const closedSchool = changeTable.getByRole("row").filter({hasText:"토지초등학교연곡분교장"});
+    await closedSchool.getByText("폐교",{exact:true}).waitFor();
+    assert.equal(await closedSchool.getByRole("link").count(),0);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    await capture(page,name+"-school-change-archive");
+
+    const documentTab = page.getByRole("navigation",{name:"교원 인사이동 자료 유형"}).getByRole("link",{name:"작성·서식",exact:true});
+    await activate(documentTab);
+    const filing = page.getByRole("region",{name:"전남 인사시스템에서 내신서 작성"});
+    await filing.waitFor();
+    await filing.getByText(/최대 96개월/).waitFor();
+    assert.equal(await filing.locator(".timeline-step").count(),3);
+    assert.equal(await filing.getByRole("link",{name:/교육청 설명 영상/}).getAttribute("href"),"https://youtu.be/Tf33i4nbG-8");
+    await activate(filing.getByText("내신서에 첨부할 증빙 확인",{exact:true}));
+    await filing.getByRole("row").filter({hasText:"초·중통합운영학교 겸임수업"}).getByText(/원본대조필/).waitFor();
+    const yeosuForms = page.getByRole("region",{name:"여수 관내 전보 서식 1~5"});
+    assert.equal(await yeosuForms.getByRole("rowheader").count(),5);
+    await activate(yeosuForms.getByRole("link",{name:"여수시 근속기간 계산",exact:true}));
+    const tenure = page.getByRole("form",{name:"여수시 근속기간 입력"});
+    await tenure.waitFor();
+    await activate(tenure.getByText("서식 5에 입력할 근속 구간 확인",{exact:true}));
+    await tenure.getByText(/법정도서 2년, 벽지 3년, 교육장 지정학교 4년/).waitFor();
+    await tenure.getByText(/2027년 2월 28일까지 근무/).waitFor();
+    await tenure.getByLabel("근무 시작일",{exact:true}).nth(0).fill("2026-03-01");
+    await tenure.getByLabel("근무 종료일",{exact:true}).nth(0).fill("2026-03-17");
+    await activate(tenure.getByRole("button",{name:"근무기간 추가",exact:true}));
+    await tenure.getByLabel("근무 시작일",{exact:true}).nth(1).fill("2026-04-01");
+    await tenure.getByLabel("근무 종료일",{exact:true}).nth(1).fill("2026-04-13");
+    const tenureCalculate = tenure.getByRole("button",{name:"근속기간 계산",exact:true});
+    await activate(tenureCalculate);
+    await page.getByText("0년 1개월 0일",{exact:true}).waitFor();
+    await page.getByText(/구간별 합계 0개월 \+ 30일/).waitFor();
+    const startBox = await tenure.getByLabel("근무 시작일",{exact:true}).first().boundingBox();
+    const endBox = await tenure.getByLabel("근무 종료일",{exact:true}).first().boundingBox();
+    assert.ok(startBox.x + startBox.width <= endBox.x || startBox.y + startBox.height <= endBox.y);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    await capture(page,name+"-yeosu-tenure");
+    await tenure.getByLabel("근무 시작일",{exact:true}).nth(1).fill("2026-03-17");
+    await activate(tenureCalculate);
+    await tenure.getByRole("alert").getByText(/근무기간이 겹칩니다/).waitFor();
+    assert.equal(await page.locator(":focus").getAttribute("id"),"tenure-from-2");
+    await activate(page.getByRole("button",{name:"이 페이지 링크 복사",exact:true}));
+    await page.getByText("이 페이지 링크를 복사했습니다.",{exact:true}).waitFor();
+    const tenureLink = await page.evaluate(()=>navigator.clipboard.readText());
+    assert.match(tenureLink,/[?&]view=tenure/);
+    assert.doesNotMatch(tenureLink,/2026-03-17/);
+
+    await open("#/professional/supervisor");
+    const tenureGuide = page.locator(".information-card").filter({
+      has:page.getByRole("heading",{name:"전남권 교육전문직 임기와 본청 장학사 전형",exact:true}),
+    });
+    await tenureGuide.getByText(/현임 기관 4년/).waitFor();
+    assert.match(await tenureGuide.getByRole("link",{name:/2027 전남 유·초등 교육전문직원 임용/}).getAttribute("href"),/#page=18$/);
+
     await open("");
     await activate(page.getByRole("link",{name:"전남 2027학년도 기준",exact:true}));
     await page.getByLabel("조회 기준일",{exact:true}).waitFor();
@@ -125,6 +201,11 @@ async function review(name, viewport, touch) {
     const areaSwitcher = page.getByRole("navigation",{name:"교원 인사이동 관할"});
     await activate(areaSwitcher.getByRole("link",{name:"전남 기준",exact:true}));
     await page.getByRole("heading",{name:"전남 정기 전보와 점수",exact:true}).waitFor();
+    const principalOrder = page.locator("#transfer-jeonnam-principal-transfer-order");
+    await principalOrder.getByText(/관내 희망자, 관외 현임교 만료자/).waitFor();
+    assert.match(await principalOrder.getByRole("link",{name:/교장·원장 명부 작성/}).getAttribute("href"),/#page=14$/);
+    await page.locator("#transfer-jeonnam-career-transfer-bonuses").getByText(/2028년 3월 1일부터 삭제/).waitFor();
+    await page.locator("#transfer-jeonnam-transfer-exceptions").getByText(/제40조 제1항 제3호 나목은 2027년 3월 1일부터 삭제/).waitFor();
     assert.equal(await page.getByRole("heading",{name:"광주 초등 정기전보와 학교군",exact:true}).count(),0);
     await activate(areaSwitcher.getByRole("link",{name:"광주 기준",exact:true}));
     const transferMenu = page.getByRole("navigation",{name:"교원 인사이동 자료 유형"});
@@ -389,7 +470,7 @@ async function review(name, viewport, touch) {
     }
 
     assert.deepEqual(errors,[]);
-    console.log(`${name} PASS · 전남·광주 비교표, 학교 연결과 원문, 계산기 복구와 검색 흐름${touch ? ", 모바일 제목 펼치기" : ", A4 한 쪽 인쇄"}`);
+    console.log(`${name} PASS · 급지 변동표, 내신서 작성과 여수 서식 5, 기존 비교·학교 검색·전보 계산${touch ? ", 모바일 제목 펼치기" : ", A4 한 쪽 인쇄"}`);
   } finally {
     await context.close();
   }
@@ -412,6 +493,8 @@ async function reviewOffline() {
     await capture(page,"mobile-offline");
     await page.goto(pageURL("#/regions/compare?topic=transfer"));
     await page.getByRole("table",{name:"전보 점수·근무연한",exact:true}).waitFor();
+    await page.goto(pageURL("#/transfers/forms"));
+    await page.getByRole("heading",{name:"여수 관내 전보 서식 1~5",exact:true}).waitFor();
     await context.setOffline(false);
     await offline.waitFor({state:"hidden"});
     console.log("오프라인 PASS · 첫 방문 뒤 캐시로 학교와 전남·광주 비교표 조회");

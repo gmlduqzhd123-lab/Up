@@ -69,6 +69,21 @@
       ]
     },
     {
+      "id": "jne-regional-appointment-exception-27",
+      "key": "regional-appointment-exception",
+      "region": "jeonnam",
+      "level": "공립 유·초등",
+      "title": "지역단위·근무기관 지정 임용자의 전보 예외",
+      "amount": "모성보호·육아 등 해당 사유",
+      "body": "2027학년도 전남 인사관리기준 제5조 제5항은 제2·3항에 따라 임용된 교원이 모성보호·육아를 위해 해당 지역이나 근무기관 외로 전보될 수 있도록 정합니다.",
+      "condition": "교육공무원임용령 제13조의3 제9항에 따른 사유와 관할 교육청의 절차를 함께 확인합니다.",
+      "basis": "임용일",
+      "from": "2027-03-01",
+      "until": null,
+      "status": "verified",
+      "sources": ["jne-2027-art5", "appointment-regional-exception"]
+    },
+    {
       "id": "jne-training-cap",
       "key": "training-credit",
       "region": "jeonnam",

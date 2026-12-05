@@ -182,6 +182,10 @@ input:focus-visible, select:focus-visible { outline-offset: 2px; }
 .comparison-table td p { margin-block-start: .27rem; color: var(--muted); }
 .comparison-cell-link { display: flex; align-items: center; width: fit-content; min-height: 2.75rem; font-size: .92rem; font-weight: 750; }
 .comparison-sources { border-block-start: 1px solid var(--line); }
+.school-changes-school { width: 52%; }
+.school-changes-date { width: 25%; }
+.school-changes-table th p { margin-block-start: .2rem; }
+.school-changes-table time { font-size: .9em; white-space: nowrap; }
 .status { background: var(--accent-soft); color: var(--deep); font-size: .84rem; font-weight: 800; display: inline-flex; padding: .24rem .62rem; border-radius: .55rem; width: fit-content; }
 .status.outline { background: var(--surface); color: var(--muted); }
 .status.caution { background: var(--sun); color: var(--rust); }
@@ -354,6 +358,19 @@ fieldset { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
 .transfer-calculator-layout { align-items: start; }
 .transfer-calculator-form { gap: .85rem; }
 .transfer-calculator-form select, .transfer-calculator-form .form-field input { font-size: 1rem; min-inline-size: 0; }
+.transfer-tenure-row {
+  min-inline-size: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(8rem, .8fr)) auto;
+  align-items: end;
+  gap: .55rem .7rem;
+  padding: .72rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+}
+.transfer-tenure-row legend { padding-inline: .25rem; font-weight: 750; color: var(--deep); }
+.transfer-tenure-row [data-tenure-action]:disabled { display: none; }
+.transfer-tenure-total { font-size: clamp(1.45rem, 4vw, 2.15rem); font-variant-numeric: tabular-nums; color: var(--accent); }
 .transfer-calculator-form legend { color: var(--deep); font-weight: 800; margin-bottom: .4rem; }
 .field-error { color: #8f2630; font-size: .87rem; font-weight: 690; }
 .transfer-calculator-form input[aria-invalid="true"] { border-color: #8f2630; }
@@ -485,6 +502,9 @@ body :is(.ysi-primary, .yq-card .yq-close) { background: var(--accent); border-r
   .utility-actions { position: static; box-shadow: none; margin: .25rem 0 .15rem; }
   .home { gap: .82rem; padding-block: .85rem 1.5rem; }
   .subpage { padding-block: 1.25rem 2.6rem; }
+  .transfer-tenure-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .transfer-tenure-row .form-field:first-of-type { grid-column: 1 / -1; }
+  .transfer-tenure-row [data-tenure-action] { justify-self: start; }
   .hero { grid-template-columns: minmax(0, 1fr); gap: .75rem; padding: 1rem; }
   .hero-copy { gap: .58rem; }
   .hero h1 { font-size: clamp(1.88rem, 8.6vw, 3rem); }
@@ -513,6 +533,8 @@ body :is(.ysi-primary, .yq-card .yq-close) { background: var(--accent); border-r
   .transfer-grade-form { grid-template-columns: minmax(0, 1.35fr) minmax(0, .82fr) auto; }
   .transfer-school-form .form-field:first-child { grid-column: 1 / -1; }
   .transfer-school-form button { justify-self: start; }
+  .school-changes-form { grid-template-columns: minmax(0, 1fr) minmax(7.5rem, .7fr); }
+  .school-changes-form button { grid-column: 1 / -1; }
   .transfer-calculator-page { padding-top: .72rem; }
   .transfer-calculator-page .page-heading { margin-bottom: .32rem; }
   .transfer-calculator-page .page-heading h1 { font-size: 1.52rem; }
@@ -534,6 +556,7 @@ body :is(.ysi-primary, .yq-card .yq-close) { background: var(--accent); border-r
 }
 
 @media (max-width: 34rem) {
+  .transfer-tenure-row { grid-template-columns: minmax(0, 1fr); }
   .comparison-topics { gap: .38rem; margin-block-end: 1.15rem; }
   .comparison-topics .chip { padding-inline: .55rem; font-size: .88rem; }
   .comparison-section { gap: .68rem; margin-block-end: 1.65rem; }

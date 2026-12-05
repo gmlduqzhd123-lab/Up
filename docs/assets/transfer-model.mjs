@@ -6,6 +6,7 @@ export const transferTabs = {
   rural:"농어촌 점수",
   islands:"도서·벽지",
   moves:"전보·교류",
+  forms:"작성·서식",
   calculator:"여수 전보 계산기",
 };
 
@@ -301,4 +302,44 @@ export function calculateTransferPeriod({start, end, exclusions = [], changeOn})
     months:fullMonths % 12, days:remainingDays % 30, excludedPeriods:merged.map(describe), keptPeriods,
     includePrevious:intervals[0][0] < boundary && intervals.at(-1)[1] > boundary,
   };
+}
+
+function tenureSpan(from, to) {
+  const start = new Date(utcDay(from) * dayMs);
+  const end = new Date(utcDay(to) * dayMs);
+  const startDay = start.getUTCDate();
+  const endDay = end.getUTCDate();
+  const months = (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth();
+  const lastDay = offset => new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1 + offset, 0)).getUTCDate();
+  const endMonth = lastDay(0);
+  const sameMonthRemainder = endDay - startDay + 1;
+  if (endDay >= startDay) {
+    if (sameMonthRemainder === endMonth) return {months:months + 1,days:0};
+    return {months,days:sameMonthRemainder === 30 ? 29 : sameMonthRemainder};
+  }
+  const previousMonth = lastDay(-1);
+  const days = Math.max(0,previousMonth - startDay + 1) + endDay;
+  const adjustment = endDay - Math.min(endMonth,startDay - 1);
+  // 서식 5 계산월수(AL)와 계산일수(AM)는 끝 달과 바로 전 달의 일수를 각각 사용한다.
+  if (adjustment >= 0 && (days >= previousMonth || days >= endMonth)) return {months,days:0};
+  return {months:months - 1,days:days === 30 ? 29 : days};
+}
+
+export function calculateYeosuTenure(periods) {
+  if (!periods.length) return {error:"인정 근무기간을 한 구간 이상 입력하세요."};
+  for (const [index,{from,to}] of periods.entries()) {
+    if (!isDate(from)) return {error:"근무 시작일을 입력하세요.",index,field:"from"};
+    if (!isDate(to) || to < from) return {error:"종료일은 시작일과 같거나 이후여야 합니다.",index,field:"to"};
+  }
+  const sorted = periods.map((period,index)=>({...period,index})).sort((a,b)=>a.from.localeCompare(b.from));
+  for (let index = 1; index < sorted.length; index++) {
+    if (sorted[index].from <= sorted[index - 1].to) {
+      return {error:"근무기간이 겹칩니다. 중복 날짜를 한 구간에만 입력하세요.",index:sorted[index].index,field:"from"};
+    }
+  }
+  const rows = sorted.map(({name,from,to})=>({name,from,to,...tenureSpan(from,to)}));
+  const monthsBeforeCarry = rows.reduce((sum,row)=>sum + row.months,0);
+  const daysBeforeCarry = rows.reduce((sum,row)=>sum + row.days,0);
+  const fullMonths = monthsBeforeCarry + Math.floor(daysBeforeCarry / 30);
+  return {rows,monthsBeforeCarry,daysBeforeCarry,years:Math.floor(fullMonths / 12),months:fullMonths % 12,days:daysBeforeCarry % 30};
 }
