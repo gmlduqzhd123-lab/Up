@@ -49,6 +49,13 @@ export function appliesOn(rule, date) {
   return isDate(date) && (!rule.from || rule.from <= date) && (!rule.until || date < rule.until);
 }
 
+export function ruleState(rule, today) {
+  if (rule.status === "verify") return "verify";
+  if (rule.from > today) return "future";
+  if (rule.until && rule.until <= today) return "past";
+  return "current";
+}
+
 export function practiceResult(mode, selected) {
   const config = practiceModes[mode];
   if (!config || selected.length !== 3 || new Set(selected).size !== 3 ||
@@ -68,6 +75,13 @@ export function practiceResult(mode, selected) {
 
 export function normalizeSearch(value) {
   return value.normalize("NFKC").toLocaleLowerCase("ko-KR").replace(/[\p{P}\p{Z}\s]/gu, "");
+}
+
+export function shorterQuestion(query) {
+  const ending = /\s+(?:몇\s*(?:점|년|개월)(?:이야|인가요|인지|인가|이에요|일까요)?|얼마(?:예요|인가요|인가|인지|일까요)?|어떻게\s*(?:되나요|하나요)|알려\s*주(?:세요|실래요))\s*[?？.!]*$/u;
+  const original = query.trim();
+  const shorter = original.replace(ending, "");
+  return shorter !== original && normalizeSearch(shorter).length >= 2 ? shorter : "";
 }
 
 const queryGroups = [
@@ -131,14 +145,19 @@ export function makeSearchIndex(catalog, today) {
     ...catalog.glossary.map(term => ({ type: "term", title: term.term, summary: term.summary, aliases: term.aliases, href: makeRoute(`glossary/${term.id}`) })),
     ...catalog.regions.map(region => ({ type: "region", title: `${region.name} 지역 기준`, summary: region.summary, aliases: [region.name, ...region.aliases], body: region.authority, href: makeRoute(`regions/${region.id}`) })),
     ...catalog.rules.map(rule => {
-      const region = regionById.get(rule.region).name;
+      const region = regionById.get(rule.region);
       const asOf = appliesOn(rule, today) ? today : rule.from;
+      const state = ruleState(rule, today);
       return {
-        type: "rule", title: `${region} ${rule.title}`, summary: `${rule.amount} · ${displayDate(rule.from)} 적용 기준`,
-        aliases: [rule.title], body: `${rule.body} ${rule.condition ?? ""}`, current: appliesOn(rule, today),
+        type: "rule", title: `${region.name} ${rule.title}`, summary: `${rule.amount} · ${displayDate(rule.from)} 적용 기준`,
+        aliases: [rule.title, ...region.aliases.map(alias => `${alias} ${rule.title}`)], body: `${rule.body} ${rule.condition ?? ""}`, current: state === "current", state,
         href: makeRoute(`regions/${rule.region}`, { asOf, rule: rule.id }),
       };
     }),
+    ...(catalog.transfers?.searchEntries ?? []).map(item => ({
+      type:"transfer", title:item.title, summary:item.summary, aliases:item.aliases,
+      href:makeRoute(item.path ? `transfers/${item.path}` : "transfers"),
+    })),
   ];
   return items.map(item => ({ ...item, normalized: normalizeSearch(indexedText([item.title, item.aliases, item.summary, item.body ?? ""])) }));
 }

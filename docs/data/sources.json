@@ -109,6 +109,7 @@
     },
     {
       "id": "transition",
+      "group": "regional",
       "title": "통합교육청 출범에 따른 종전 훈령 적용 규정",
       "agency": "국가법령정보센터",
       "locator": "전남광주통합특별시교육훈령 제3호 제4조",
@@ -150,6 +151,7 @@
     },
     {
       "id": "jne-rules",
+      "group": "regional",
       "title": "전남 승진후보자 가산점 산정규정",
       "agency": "국가법령정보센터",
       "locator": "전라남도교육훈령 제255호 제2~4조 및 부칙",
@@ -159,6 +161,7 @@
     },
     {
       "id": "jne-table",
+      "group": "regional",
       "title": "전남 선택가산점 평정 기준표",
       "agency": "국가법령정보센터",
       "locator": "전라남도교육훈령 제255호 별표 3 · HWP",
@@ -287,6 +290,7 @@
     },
     {
       "id": "gangwon",
+      "group": "regional",
       "title": "강원특별자치도 교육공무원 인사관리 규칙",
       "agency": "국가법령정보센터",
       "locator": "승진 기본 방침과 평정",

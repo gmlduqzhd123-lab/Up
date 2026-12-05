@@ -1,11 +1,14 @@
 import { displayDate, isDate, makeRoute, makeSearchIndex, parseRoute, practiceModes, practiceResult, todayInKorea, videoTopics } from "./model.mjs";
 import { glossaryPage, guidePage, home, noticePage, practiceOutput, practicePage, practiceSelection, professionalPage, regionsPage, searchPage, searchTypes, searchVideoContent, sourcesPage, videosPage } from "./views.mjs";
 import { closeVideo, showVideo } from "./video-player.mjs";
+import { transferTabs } from "./transfer-model.mjs";
+import { transferPage } from "./transfer-views.mjs";
 
 const main = document.querySelector("#main-content");
 const sitebar = document.querySelector(".sitebar");
 const menuToggle = document.querySelector(".menu-toggle");
 const utilities = document.querySelector(".header-utilities");
+const videoDialog = document.querySelector("#video-player");
 const resultSelector = ".video-card [data-play-video], .result-item > a";
 const homeTitle = "초등승진 대백과";
 const koreanToday = todayInKorea();
@@ -13,9 +16,13 @@ let catalog;
 let searchIndex;
 let videoCatalog;
 let videoStatus = "idle";
+let schoolArchive;
+let schoolStatus = "idle";
 let selectedYears = [...practiceModes.vice.initial];
 let pendingFocus = "";
 let loading = false;
+let renderedHash;
+let videoEntryClosing = false;
 
 async function readJson(name) {
   const response = await fetch(new URL(`../data/${name}.json`, import.meta.url));
@@ -47,7 +54,26 @@ async function loadVideos() {
     if (panel) {
       panel.innerHTML = content.panel;
       restoreResultPosition();
+      restoreVideoEntry();
     }
+  }
+}
+
+async function loadSchools() {
+  if (schoolStatus === "loading") return;
+  schoolStatus = "loading";
+  try {
+    schoolArchive = await readJson("transfer-schools");
+    if (schoolArchive.schemaVersion !== 1 || !Array.isArray(schoolArchive.sets)) throw new Error("Invalid school archive");
+    schoolStatus = "ready";
+  } catch {
+    schoolArchive = undefined;
+    schoolStatus = "error";
+  }
+  const { segments } = parseRoute(window.location.hash);
+  if (segments.length === 2 && segments[0] === "transfers" && segments[1] === "schools") {
+    const wasFocused = main.contains(document.activeElement);
+    render({ focus:wasFocused });
   }
 }
 
@@ -56,13 +82,20 @@ async function init() {
   loading = true;
   main.setAttribute("aria-busy", "true");
   try {
-    const [sourceData, guides, regions, rules, professional] = await Promise.all(
-      ["sources", "guides", "regions", "rules", "professional"].map(readJson),
+    const [sourceData, guides, regions, rules, professional, transfers] = await Promise.all(
+      ["sources", "guides", "regions", "rules", "professional", "transfers"].map(readJson),
     );
-    const sources = [...sourceData.sources, ...professional.professionalSources];
+    const sources = [
+      ...sourceData.sources.map(entry => ({
+        ...entry,
+        group:entry.group ?? (entry.agency === "국가법령정보센터" ? "law" : "regional"),
+      })),
+      ...professional.professionalSources.map(entry => ({ ...entry, group:"professional" })),
+      ...transfers.sources.map(entry => ({ ...entry, group:"transfers" })),
+    ];
     const sourceById = new Map(sources.map(entry => [entry.id, entry]));
     const regionById = new Map(regions.regions.map(entry => [entry.id, entry]));
-    catalog = { ...sourceData, ...guides, ...regions, ...rules, ...professional, sources, sourceById, regionById };
+    catalog = { ...sourceData, ...guides, ...regions, ...rules, ...professional, transfers, sources, sourceById, regionById };
     searchIndex = makeSearchIndex(catalog, koreanToday);
 
     document.querySelector("#review-date").textContent = `자료 확인 ${displayDate(catalog.reviewedOn)}`;
@@ -92,7 +125,7 @@ function contentFor(segments, params) {
     case "regions": {
       const region = catalog.regionById.get(id);
       const date = params.get("asOf");
-      if (!id || region) return regionsPage(catalog, region, isDate(date) ? date : "", koreanToday);
+      if (!id || region) return regionsPage(catalog, region, isDate(date) ? date : "", koreanToday, params.get("rule"));
       break;
     }
     case "search": if (!id) return searchPage(searchIndex, videoCatalog, videoStatus, params); break;
@@ -112,7 +145,12 @@ function contentFor(segments, params) {
       break;
     }
     case "videos": if (!id) return videosPage(videoCatalog, videoStatus, params); break;
-    case "sources": if (!id) return sourcesPage(catalog); break;
+    case "transfers": {
+      const tab = id ?? "grades";
+      if (Object.hasOwn(transferTabs, tab)) return transferPage(catalog, schoolArchive, schoolStatus, tab, params, koreanToday);
+      break;
+    }
+    case "sources": if (!id) return sourcesPage(catalog, params.get("group")); break;
   }
   return noticePage("해당 화면을 찾을 수 없습니다", "홈으로 돌아가 승진 길잡이와 지역 기준을 다시 찾아보세요.");
 }
@@ -153,12 +191,30 @@ function restoreResultPosition() {
   return true;
 }
 
+function activeVideoEntry() {
+  const entry = history.state?.videoOverlay;
+  return entry?.hash === window.location.hash ? entry.id : null;
+}
+
+function restoreVideoEntry() {
+  const id = activeVideoEntry();
+  if (!id) {
+    closeVideo();
+  } else if (!videoDialog.open) {
+    const button = Array.from(main.querySelectorAll("[data-play-video]")).find(control => control.dataset.playVideo === id);
+    const video = videoCatalog?.videos.find(item => item.id === id);
+    if (video && button) showVideo(video, button);
+  }
+}
+
 function render({ focus = false, focusId = "" } = {}) {
   if (!catalog) return;
   if (window.location.hash === "#/learning") window.history.replaceState(null, "", makeRoute("videos"));
+  renderedHash = window.location.hash;
   const { segments, params } = parseRoute(window.location.hash);
   const needsVideos = segments[0] === "videos" || (segments[0] === "search" && params.get("q")?.trim());
   if (segments.length === 1 && needsVideos && videoStatus === "idle") loadVideos();
+  if (segments.length === 2 && segments[0] === "transfers" && segments[1] === "schools" && schoolStatus === "idle") loadSchools();
   const section = segments[0] === "glossary" ? "guide" : segments[0];
   for (const link of document.querySelectorAll("[data-nav]")) {
     if (link.dataset.nav === section) link.setAttribute("aria-current", "page");
@@ -168,22 +224,32 @@ function render({ focus = false, focusId = "" } = {}) {
   const title = main.querySelector("[data-page-title]");
   document.title = segments.length && title ? `${title.textContent.trim()} | ${homeTitle}` : homeTitle;
 
-  if (!focusId && restoreResultPosition()) return;
+  if (!focusId && restoreResultPosition()) {
+    restoreVideoEntry();
+    return;
+  }
   const ruleId = segments[0] === "regions" ? params.get("rule") : null;
   if (ruleId) {
     const card = document.getElementById(`rule-${ruleId}`);
     if (card) {
       card.focus({ preventScroll: true });
-      card.scrollIntoView({ block: "start" });
+      card.scrollIntoView({ block: "center" });
       return;
     }
+  }
+  const transferItem = main.querySelector("[data-transfer-item]");
+  if (transferItem) {
+    transferItem.focus({ preventScroll:true });
+    transferItem.scrollIntoView({ block:"center" });
+    return;
   }
   if (focus) {
     if (!focusId) window.scrollTo(0, 0);
     const target = document.getElementById(focusId) ?? title ?? main;
     target.focus();
-    if (focusId === "video-results-title" && target.id === focusId) target.scrollIntoView({ block:"start" });
+    if (["video-results-title","transfer-rates-title","transfer-school-title"].includes(target.id)) target.scrollIntoView({ block:"start" });
   }
+  restoreVideoEntry();
 }
 
 function navigate(href, focusId = "") {
@@ -229,6 +295,27 @@ window.addEventListener("hashchange", () => {
   render({ focus: true, focusId });
 });
 
+window.addEventListener("popstate", () => {
+  videoEntryClosing = false;
+  if (window.location.hash === renderedHash) restoreVideoEntry();
+});
+
+function endVideoEntry(event) {
+  if (!activeVideoEntry()) return;
+  event.preventDefault();
+  if (videoEntryClosing) return;
+  videoEntryClosing = true;
+  history.back();
+}
+
+videoDialog.addEventListener("cancel", endVideoEntry);
+videoDialog.addEventListener("submit", endVideoEntry);
+
+document.addEventListener("focusin", event => {
+  if (menuToggle?.getAttribute("aria-expanded") !== "true") return;
+  if (!sitebar.contains(event.target) && !event.target.closest(".ysi-back, .yq-back")) closeSiteMenu();
+});
+
 document.addEventListener("click", event => {
   const insideDialog = event.target.closest(".ysi-back, .yq-back");
   if (!insideDialog && !sitebar.contains(event.target)) closeSiteMenu();
@@ -260,6 +347,7 @@ utilities?.addEventListener("keydown", event => {
 
 sitebar.addEventListener("keydown", event => {
   if (event.key !== "Escape" || menuToggle?.getAttribute("aria-expanded") !== "true") return;
+  event.preventDefault();
   closeSiteMenu();
   menuToggle.focus();
 });
@@ -286,6 +374,17 @@ main.addEventListener("submit", event => {
     const date = values.get("asOf");
     const asOf = region.coverage === "detailed" && isDate(date) ? date : "";
     navigate(makeRoute(`regions/${region.id}`, { asOf }));
+  } else if (form.dataset.form === "transfer-grades") {
+    event.preventDefault();
+    const values = new FormData(form);
+    navigate(makeRoute("transfers", {edition:values.get("edition"), district:values.get("district")}), "transfer-rates-title");
+  } else if (form.dataset.form === "transfer-schools") {
+    event.preventDefault();
+    const values = new FormData(form);
+    const q = String(values.get("q") ?? "").trim().slice(0, 80);
+    const choice = String(values.get("set") ?? "");
+    const kind = choice.startsWith("kind:") ? choice.slice(5) : "";
+    navigate(makeRoute("transfers/schools", {q, set:kind ? "" : choice, kind, province:values.get("province")}), "transfer-school-title");
   }
 });
 
@@ -323,13 +422,22 @@ main.addEventListener("click", event => {
   if (!button) return;
   const action = button.dataset.action;
   if (button.hasAttribute("data-play-video")) {
+    if (videoEntryClosing || videoDialog.open) return;
     const video = videoCatalog?.videos.find(item => item.id === button.dataset.playVideo);
-    if (video) showVideo(video, button);
+    if (video) {
+      rememberResultPosition(button);
+      const videoOverlay = { hash:window.location.hash, id:video.id };
+      history.pushState({ ...history.state, videoOverlay }, "");
+      showVideo(video, button);
+    }
   } else if (action === "retry") {
     init();
   } else if (action === "retry-videos") {
     loadVideos();
     render({ focus:true, focusId:document.getElementById("video-results-title")?.id });
+  } else if (action === "retry-schools") {
+    loadSchools();
+    render({ focus:true });
   } else if (action === "practice-reset") {
     selectedYears = [...practiceModes.vice.initial];
     for (const control of main.querySelectorAll("[data-practice-index]")) {

@@ -154,8 +154,13 @@ async function checkProfile(label, options, touch) {
     const comparisons = page.getByRole("region", { name:"변경 전·후 비교" });
     const firstComparison = comparisons.locator("details").first();
     assert.ok(await firstComparison.evaluate(details => details.open));
-    assert.match(await firstComparison.locator(".change-side").first().textContent(), /합산 상한 1\.25점/);
-    assert.match(await firstComparison.locator(".change-side").last().textContent(), /합산 상한 1\.0점/);
+    const researchTopic = firstComparison.locator(".change-topic").filter({has:page.getByRole("heading", {name:"연구학교 근무 가산점",exact:true})});
+    assert.equal(await researchTopic.count(), 1);
+    assert.match(await researchTopic.locator(".change-side").first().textContent(), /합산 상한 1\.25점/);
+    assert.match(await researchTopic.locator(".change-side").last().textContent(), /합산 상한 1\.0점/);
+    const cells = await researchTopic.locator(".change-side").all();
+    const [beforeBox, afterBox] = await Promise.all(cells.map(cell => cell.boundingBox()));
+    assert.ok(touch ? beforeBox.y < afterBox.y : Math.abs(beforeBox.y - afterBox.y) < 2);
     assert.equal(await comparisons.locator("details").count(), 2);
     if (todayInKorea() < "2027-03-01") {
       await regionOverview.getByText(/^현재 시행 \d+건$/).waitFor();
@@ -177,8 +182,10 @@ async function checkProfile(label, options, touch) {
     await pageIs(page, "광주 지역 기준");
     await page.locator("#rule-gj-appoint-27").waitFor();
     assert.equal(await comparisons.locator("details").count(), 1);
-    assert.match(await firstComparison.locator(".change-side").first().textContent(), /2026 광주 초등 인사실무/);
-    assert.match(await firstComparison.locator(".change-side").last().textContent(), /본인 명부 순위 확인/);
+    const endedTopic = firstComparison.locator(".change-topic").filter({has:page.getByRole("heading", {name:"2026 광주 초등 인사실무",exact:true})});
+    const addedTopic = firstComparison.locator(".change-topic").filter({has:page.getByRole("heading", {name:"본인 명부 순위 확인",exact:true})});
+    assert.match(await endedTopic.textContent(), /적용이 종료된 항목/);
+    assert.match(await addedTopic.textContent(), /새 판본에 수록된 항목/);
     await inFirstScreen(officialSummary);
     await choose(officialSummary, touch);
     const gwangjuSource = regionOverview.getByRole("link", {name:/2027 광주 .*공식 원문 열기/});
@@ -224,7 +231,8 @@ async function checkProfile(label, options, touch) {
     await screenshot(page, `${label}-practice`);
     await checkAxe(page, `${label} practice`);
     await choose(page.getByRole("link", {name:"교장 승진",exact:true}), touch);
-    await page.getByRole("heading", {name:"교장 기본점 185점"}).waitFor();
+    await choose(page.locator(".practice-overview summary").filter({hasText:"교장 기본점 185점"}), touch);
+    await page.locator(".score-overview").waitFor();
     assert.equal(await page.locator("#example-total").textContent(), "182.350");
     assert.deepEqual(await weights.allTextContents(), ["34%", "33%", "33%"]);
 
@@ -258,6 +266,8 @@ async function checkProfile(label, options, touch) {
     await page.getByRole("heading", {name:"전남 교육전문직 선발 자료",exact:true}).waitFor();
     await screenshot(page, `${label}-professional`);
     await checkAxe(page, `${label} professional`);
+
+    await checkTransfer(page, touch, label);
 
     const videoTab = page.locator('.primary-nav [data-nav="videos"]');
     await chooseHeader(page, "참조영상", touch);
@@ -313,6 +323,12 @@ async function checkProfile(label, options, touch) {
     assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= options.viewport.width + 1);
     assert.equal(page.url(), catalogUrl);
     assert.equal(context.pages().length, 1);
+    await page.goBack();
+    await inlinePlayer.waitFor({state:"detached"});
+    assert.equal(page.url(), catalogUrl);
+    assert.ok(await first.evaluate(button => document.activeElement === button));
+    await page.goForward();
+    await inlinePlayer.waitFor();
     if (touch) await choose(videoDialog.getByRole("button", {name:"닫기",exact:true}), true);
     else await page.keyboard.press("Escape");
     await inlinePlayer.waitFor({state:"detached"});
@@ -418,7 +434,12 @@ async function checkProfile(label, options, touch) {
     assert.equal(new URL(await inlinePlayer.getAttribute("src")).origin, previewOrigin);
     assert.equal(page.url(), combinedVideo);
     assert.equal(context.pages().length, 1);
-    await choose(videoDialog.getByRole("button", {name:"닫기",exact:true}), touch);
+    await page.goBack();
+    await inlinePlayer.waitFor({state:"detached"});
+    assert.equal(page.url(), combinedVideo);
+    assert.ok(await first.evaluate(button => document.activeElement === button));
+    assert.equal(await page.getByRole("searchbox").inputValue(), "교감 자격연수");
+    await upperPager.getByText("2 / 2쪽", { exact:true }).waitFor();
     await choose(documentTab, touch);
     await page.getByRole("heading", { name:"자료 검색 결과" }).waitFor();
     assert.equal(await page.getByRole("searchbox").inputValue(), "교감 자격연수");
@@ -459,21 +480,106 @@ async function checkProfile(label, options, touch) {
     await page.getByRole("heading", { name:"일치하는 자료를 찾지 못했습니다." }).waitFor();
     await choose(page.getByRole("navigation", {name:"추천 검색어"}).getByRole("link", {name:"교감 자격연수",exact:true}), touch);
     await resultTypes.getByRole("link", {name:"자료 5",exact:true}).waitFor();
+    await page.getByRole("searchbox").fill("전남 연구학교 몇 점");
+    await choose(page.getByRole("button", {name:"검색",exact:true}), touch);
+    await choose(page.getByRole("link", {name:"‘전남 연구학교’로 검색",exact:true}), touch);
+    const rules = page.locator(".result-item").filter({has:page.getByRole("link", {name:"전남 연구학교 근무 가산점",exact:true})});
+    await rules.first().waitFor();
+    assert.equal(await rules.count(), 2);
+    const currentStates = await rules.locator(".result-title .status").allTextContents();
+    assert.ok(currentStates.includes(todayInKorea() < "2027-03-01" ? "시행 예정" : "종전 기준"));
+    await choose(rules.filter({hasText:"1.0점"}).getByRole("link"), touch);
+    const selectedRule = page.locator("[data-selected-rule]");
+    await selectedRule.waitFor();
+    assert.match(await selectedRule.locator(".rule-context").textContent(), /전남.*조회 기준일/);
+    assert.equal(await selectedRule.locator(".rule-context time").getAttribute("datetime"), todayInKorea() < "2027-03-01" ? "2027-03-01" : todayInKorea());
+    assert.equal(await page.locator(":focus").getAttribute("id"), "rule-jne-research-100");
     assert.deepEqual(errors, []);
     assert.ok(remoteRequests.every(request => request === iframeApi || ["i.ytimg.com", "www.youtube-nocookie.com"].includes(new URL(request).hostname)));
-    console.log(`${label} PASS · Pretendard 로딩, 홈 통합검색, 지역 기준, 점수 체험, 교육전문직, 영상 목록과 내장 재생(대역)${axePath ? ", 접근성 자동 점검" : ""}`);
+    console.log(`${label} PASS · 통합검색·변경 비교·점수 체험·교육전문직·인사이동과 학교 검색·출처·영상 뒤로가기(대역)${axePath ? " 및 접근성 자동 점검" : ""}`);
   } finally {
     await context.close();
   }
 }
 
+async function checkTransfer(page, touch, label) {
+  await chooseHeader(page, "교원 인사이동", touch);
+  await pageIs(page, "교원 인사이동");
+  const tabs = page.getByRole("navigation", {name:"교원 인사이동 자료 유형"});
+  await page.getByLabel("기준 학년도").selectOption("jne-2027");
+  await page.getByLabel("시·군", {exact:true}).selectOption("여수");
+  await choose(page.getByRole("button", {name:"월배점 보기"}), touch);
+  const rates = page.getByRole("region", {name:"여수 인사 급지 월배점"});
+  await rates.waitFor();
+  assert.equal(await rates.locator(".transfer-rate-card").count(), 2);
+  assert.match(await rates.locator(".transfer-rate-card").first().textContent(), /0\.35점/);
+  assert.match(await rates.locator(".transfer-rate-card").last().textContent(), /3\.0점/);
+  await choose(rates.locator("summary"), touch);
+  await rates.getByText("시·군 15년 · 구역 15년 · 권역 무한").waitFor();
+  await screenshot(page, `${label}-transfer-grades`);
+  await checkAxe(page, `${label} transfer grades`);
+  await choose(rates.getByRole("link", {name:"이 학년도 학교 급지 검색"}), touch);
+  const search = page.getByRole("searchbox", {name:"학교명 또는 시·군"});
+  await search.fill("여수한려초등학교");
+  await page.getByLabel("자료 판본").selectOption("");
+  const searchForm = page.getByRole("form", {name:"학교별 인사 급지와 지정 이력 검색"});
+  await choose(searchForm.getByRole("button", {name:"학교 검색"}), touch);
+  const schools = page.locator(".school-record");
+  await schools.first().getByRole("heading", {name:"여수한려",exact:true}).waitFor();
+  assert.equal(await schools.count(), 2);
+  assert.match(await schools.first().textContent(), /여수한려.*2027학년도/s);
+  assert.match(await schools.last().textContent(), /여수한려.*2026학년도/s);
+  assert.match(await schools.first().getByRole("link").getAttribute("href"), /#page=4$/);
+  await page.reload();
+  await schools.first().waitFor();
+  assert.equal(await search.inputValue(), "여수한려초등학교");
+  await screenshot(page, `${label}-transfer-schools`);
+  await checkAxe(page, `${label} school search`);
+  await choose(tabs.getByRole("link", {name:"농어촌 점수"}), touch);
+  await page.getByRole("cell", {name:"0.0114점",exact:true}).waitFor();
+  await page.getByText("2028. 2. 29. 평정까지").waitFor();
+  await choose(page.getByRole("link", {name:"전남 농어촌 지정 이력 검색"}), touch);
+  await search.fill("경호초");
+  await choose(searchForm.getByRole("button", {name:"학교 검색"}), touch);
+  const history = schools.filter({has:page.getByRole("heading", {name:"경호초",exact:true})});
+  await history.waitFor();
+  await choose(history.locator("summary"), touch);
+  await history.getByText("최초 지정", {exact:false}).waitFor();
+  await choose(tabs.getByRole("link", {name:"도서·벽지"}), touch);
+  await page.getByRole("cell", {name:"0.167",exact:true}).waitFor();
+  await checkAxe(page, `${label} island rates`);
+  await choose(page.getByRole("link", {name:"학교·기관 등급 검색"}), touch);
+  await page.getByRole("status").filter({hasText:"558건"}).waitFor();
+  await choose(page.getByRole("navigation", {name:"학교 검색 결과 페이지"}).getByRole("link", {name:"다음",exact:true}), touch);
+  await page.getByText("2 / 38 페이지").waitFor();
+  await search.fill("가거도초");
+  await choose(searchForm.getByRole("button", {name:"학교 검색"}), touch);
+  const island = schools.filter({has:page.getByRole("heading", {name:"가거도초등학교",exact:true})});
+  await island.waitFor();
+  assert.match(await island.textContent(), /도서 · 가지역.*신안군/s);
+  await choose(tabs.getByRole("link", {name:"전보·교류"}), touch);
+  await page.getByRole("heading", {name:"종전 전남·광주 관할구역 간 교류·교환"}).waitFor();
+  assert.match(await page.getByRole("link", {name:/교류·교환 계획 및 서식/}).getAttribute("href"), /nttSn=5193156/);
+  await choose(page.getByRole("link", {name:"출처 및 적용 기준"}), touch);
+  await page.getByRole("heading", {name:"공통 법령·훈령",exact:true}).waitFor();
+  assert.ok(await page.locator(".source-list-row").count() >= 73);
+  const kinds = page.getByRole("navigation", {name:"출처 종류"});
+  await choose(kinds.getByRole("link", {name:"교원 인사이동"}), touch);
+  await page.getByRole("heading", {level:2,name:"교원 인사이동",exact:true}).waitFor();
+  assert.equal(await page.getByRole("heading", {name:"교육청 승진 기준",exact:true}).count(), 0);
+  await screenshot(page, `${label}-sources`);
+  await checkAxe(page, `${label} grouped sources`);
+}
+
 async function extraChecks() {
   for (const width of [320, 360, 768, 1024]) {
-    const page = await browser.newPage({viewport:{width,height:900},hasTouch:width < 800,isMobile:width < 700,serviceWorkers:"block"});
+    const page = await browser.newPage({viewport:{width,height:width === 320 ? 667 : 900},hasTouch:width < 800,isMobile:width < 700,serviceWorkers:"block"});
     for (const [path, title] of [
       ["", homeHeading], ["#/guide", "교사에서 교감까지"], ["#/regions/jeonnam?asOf=2027-03-01", "전남 지역 기준"],
       ["#/practice", "점수 구조 체험"], ["#/professional", "장학사·장학관 전직 길잡이"], ["#/videos", "참조영상"],
       ["#/search?q=교감+자격연수&view=videos", "통합검색"],
+      ["#/transfers", "교원 인사이동"], ["#/transfers/islands", "교원 인사이동"],
+      [`#/transfers/schools?q=${encodeURIComponent("여수한려초")}`, "교원 인사이동"],
     ]) {
       await page.goto(new URL(path, url).href);
       if (path === "#/videos" || path.includes("view=videos")) await page.locator(".video-card").first().waitFor();
@@ -490,6 +596,17 @@ async function extraChecks() {
           if (width === 360) {
             await page.keyboard.press("Escape");
             assert.ok(await toggle.evaluate(el => el.getAttribute("aria-expanded") === "false" && document.activeElement === el));
+            await page.keyboard.press("Enter");
+            const search = page.locator("#search-query");
+            for (let index = 0; index < 10 && !(await search.evaluate(el => el === document.activeElement)); index++) {
+              await page.keyboard.press("Tab");
+            }
+            assert.ok(await search.evaluate(el => el === document.activeElement));
+            assert.equal(await links.isVisible(), false);
+            assert.ok(await search.evaluate(el => {
+              const rect = el.getBoundingClientRect();
+              return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === el;
+            }));
             continue;
           }
           const tools = page.locator(".header-utilities");
@@ -514,9 +631,10 @@ async function extraChecks() {
           assert.equal(await links.isVisible(), false);
         }
       }
+      if (width === 320 && path === "#/practice") await inFirstScreen(page.locator(".check-row").first());
     }
-    await page.locator(".video-card").first().waitFor();
-    await pageIs(page, "통합검색");
+    await page.locator(".school-record").first().waitFor();
+    await pageIs(page, "교원 인사이동");
     await page.close();
   }
 
@@ -570,6 +688,15 @@ async function extraChecks() {
   assert.equal(await videosFailure.locator("#video-count").textContent(), "100개");
   assert.ok(await videosFailure.evaluate(() => !window.legacyStorageAccessed));
   await videosFailure.close();
+
+  const schoolFailure = await browser.newPage({ serviceWorkers:"block" });
+  await schoolFailure.route("**/data/transfer-schools.json", route => route.fulfill({status:503, body:"fixture"}));
+  await schoolFailure.goto(new URL("#/transfers/schools", url).href);
+  await schoolFailure.getByRole("heading", {name:"학교별 자료를 불러오지 못했습니다"}).waitFor();
+  await schoolFailure.unroute("**/data/transfer-schools.json");
+  await schoolFailure.getByRole("button", {name:"다시 불러오기"}).click();
+  await schoolFailure.getByRole("heading", {name:"학교별 조회 결과"}).waitFor();
+  await schoolFailure.close();
 
   const playbackFailure = await browser.newPage({ ...phone, serviceWorkers:"block" });
   await playbackFailure.addInitScript(() => { window.playerFixtureWaiting = true; });

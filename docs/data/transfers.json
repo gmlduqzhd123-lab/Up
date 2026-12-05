@@ -1,0 +1,1915 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-12-05",
+  "sources": [
+    {
+      "id": "move-jne27-pdf",
+      "title": "2027학년도 전남 유·초등 인사관리기준 추가 개정 전문",
+      "agency": "전남광주통합특별시교육청",
+      "locator": "제34~40조, 제43~62조, 부칙",
+      "url": "https://www.jge.go.kr/upload/jgemain/na/bbs_1099/ntt_5201756/doc_bf2014e2-356d-4cc0-baa6-29d87fd0a2fd1795a6941b91139.pdf",
+      "publishedOn": "2026-11-26",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-jne27-july",
+      "title": "2027학년도 전남 유·초등 인사관리기준 최초 공고",
+      "agency": "전남광주통합특별시교육청",
+      "locator": "제2026-293호 · 7월 공고 원문",
+      "url": "https://www.jge.go.kr/jgemain/na/ntt/selectNttInfo.do?mi=2098&nttSn=5183918",
+      "publishedOn": "2026-07-16",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-jne26-pdf",
+      "title": "2026학년도 전남 유·초등 인사관리기준 전문",
+      "agency": "전라남도교육청",
+      "locator": "제34조 <표 1> · 제35조 <표 2>",
+      "url": "https://www.jne.go.kr/upload/main/na/bbs_124/ntt_5148726/doc_dde1d77e-01cc-4623-9b6c-f8f6bae83a5f1752a0168b52805.pdf",
+      "publishedOn": "2025-07-09",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-school27",
+      "title": "2027학년도 학교인사급지 일람표(전남 유·초등)",
+      "agency": "전남광주통합특별시교육청",
+      "locator": "전남 22개 시·군 학교별 인사 급지",
+      "url": "https://www.jge.go.kr/upload/jgemain/na/bbs_1099/ntt_5202438/doc_5022708d-895f-47bd-8b70-7ca3aa27f97c1796a1336b08988.pdf",
+      "publishedOn": "2026-12-01",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-school26",
+      "title": "2026학년도 학교인사급지 일람표(전남 유·초등)",
+      "agency": "전라남도교육청",
+      "locator": "전남 22개 시·군 학교별 인사 급지",
+      "url": "https://www.jne.go.kr/upload/main/na/bbs_124/ntt_5160700/doc_fc723809-4c9d-49f1-afc6-a39d1399b3511764a2861b32090.pdf",
+      "publishedOn": "2025-11-28",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-rural25",
+      "title": "2025 전남 유·초등 도서·벽지 및 농·어촌교육진흥학교 지정 일람",
+      "agency": "전라남도교육청",
+      "locator": "PDF 86~144쪽 · 농·어촌 지정 이력",
+      "url": "https://www.jne.go.kr/upload/main/na/bbs_124/ntt_5160811/doc_478a18ac-05fd-445a-b2c5-ac32cb11ef401764a4763b52792.pdf",
+      "publishedOn": "2025-11-30",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-jne-promotion",
+      "title": "전남 유·초등 승진후보자 평정업무 처리요령의 선택가산점",
+      "agency": "전라남도교육청",
+      "locator": "PDF 43~45쪽, 134~135쪽 · 적용 요건과 배점",
+      "url": "https://www.jne.go.kr/upload/main/na/bbs_124/ntt_5160810/doc_2af9c32e-20a2-440d-be20-8a7d8990d3f61765a3245b03868.pdf",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-law-island26",
+      "title": "도서·벽지의 지역 및 등급별 구분표",
+      "agency": "국가법령정보센터",
+      "locator": "교육부령 제374호 별표 · 2026. 3. 1. 시행",
+      "url": "https://law.go.kr/LSW/flDownload.do?flSeq=160596283",
+      "publishedOn": "2026-01-07",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-gj27",
+      "title": "2027학년도 광주동·서부 초등 인사관리기준 업무처리지침",
+      "agency": "광주동·서부교육지원청",
+      "locator": "정기전보, 학교군, 전보 서류",
+      "url": "https://seobu.jge.go.kr/board.php?acode=24947&id=100&mode=v",
+      "publishedOn": "2026-09-29",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-gj27-pdf",
+      "title": "2027학년도 광주동·서부 초등 전보 업무처리지침 PDF",
+      "agency": "광주동·서부교육지원청",
+      "locator": "PDF 1~3쪽 · 전보의 기본방침과 서열명부",
+      "url": "https://seobu.jge.go.kr/base/tool/filedownload.php?acode=24947&bcode=64&fkey=1",
+      "publishedOn": "2026-09-29",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-jne-gj",
+      "title": "2027. 3. 1.자 전남·광주 교류·교환 계획(전남 유·초등)",
+      "agency": "전남광주통합특별시교육청",
+      "locator": "종전 관할구역 간 교류·교환 계획 및 제출 자료",
+      "url": "https://www.jge.go.kr/jgemain/na/ntt/selectNttInfo.do?mi=2098&nttSn=5193156",
+      "publishedOn": "2026-09-28",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-jne-sido",
+      "title": "2027. 3. 1.자 시·도 간 교류·교환 계획(전남 유·초등)",
+      "agency": "전남광주통합특별시교육청",
+      "locator": "시·도 간 교류·교환 계획 및 제출 자료",
+      "url": "https://www.jge.go.kr/jgemain/na/ntt/selectNttInfo.do?mi=2098&nttSn=5192986",
+      "publishedOn": "2026-09-23",
+      "reviewedOn": "2026-12-05"
+    }
+  ],
+  "gradeEditions": [
+    {
+      "id": "jne-2027",
+      "region": "jeonnam",
+      "year": 2027,
+      "from": "2027-03-01",
+      "until": "2028-03-01",
+      "scope": "종전 전라남도 관할에서 해당 기준을 적용하는 유·초등 교원",
+      "reference": {
+        "sourceId": "move-jne27-pdf",
+        "page": 24,
+        "label": "제35조 <표 2>"
+      },
+      "limitReference": {
+        "sourceId": "move-jne27-pdf",
+        "page": 20,
+        "label": "제34조 <표 1>"
+      },
+      "schoolSet": "jne-school-2027",
+      "limitsNote": "일반 교사 <표 1> 기준입니다. 나-A는 법정도서 또는 나-C 근무 이력 등 별도 요건을 충족하는 경우입니다. 비교과·특수학교 및 여수의 근속 산정 예외는 제34조에서 확인하세요.",
+      "notes": [
+        "여수의 상암·중흥·묘도는 원문에서 읍·면 소재 학교로 봅니다.",
+        "화순의 벽지 라(d) 적용 학교는 원문에 따른 배정 비율이 있습니다."
+      ],
+      "rows": [
+        {
+          "districts": [
+            "목포"
+          ],
+          "zone": "가-A",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.2",
+              "share": 20
+            },
+            {
+              "grade": "b",
+              "points": "0.25",
+              "share": 50
+            },
+            {
+              "grade": "c",
+              "points": "0.3",
+              "share": 30
+            },
+            {
+              "grade": "d",
+              "points": "0.4"
+            },
+            {
+              "grade": "e",
+              "points": "0.5"
+            },
+            {
+              "grade": "f",
+              "points": "0.8"
+            },
+            {
+              "grade": "g",
+              "points": "1.0"
+            },
+            {
+              "grade": "h",
+              "points": "1.2"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "순천"
+          ],
+          "zone": "가-B",
+          "condition": "동",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.2",
+              "share": 30
+            },
+            {
+              "grade": "b",
+              "points": "0.25",
+              "share": 50
+            },
+            {
+              "grade": "c",
+              "points": "0.3",
+              "share": 20
+            },
+            {
+              "grade": "d",
+              "points": "0.4"
+            },
+            {
+              "grade": "e",
+              "points": "0.5"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "순천"
+          ],
+          "zone": "가-B",
+          "condition": "읍·면",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.4",
+              "share": 20
+            },
+            {
+              "grade": "b",
+              "points": "0.45",
+              "share": 50
+            },
+            {
+              "grade": "c",
+              "points": "0.5",
+              "share": 30
+            },
+            {
+              "grade": "d",
+              "points": "0.6"
+            },
+            {
+              "grade": "e",
+              "points": "0.7"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "곡성",
+            "영암",
+            "무안",
+            "함평",
+            "영광"
+          ],
+          "zone": "가-C",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.25",
+              "share": 30
+            },
+            {
+              "grade": "b",
+              "points": "0.3",
+              "share": 50
+            },
+            {
+              "grade": "c",
+              "points": "0.35",
+              "share": 20
+            },
+            {
+              "grade": "d",
+              "points": "0.45"
+            },
+            {
+              "grade": "e",
+              "points": "0.55"
+            },
+            {
+              "grade": "f",
+              "points": "0.8"
+            },
+            {
+              "grade": "g",
+              "points": "1.0"
+            },
+            {
+              "grade": "h",
+              "points": "1.2"
+            },
+            {
+              "grade": "i",
+              "points": "1.4"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "나주",
+            "담양",
+            "장성"
+          ],
+          "zone": "가-D",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.15",
+              "share": 30
+            },
+            {
+              "grade": "b",
+              "points": "0.2",
+              "share": 50
+            },
+            {
+              "grade": "c",
+              "points": "0.25",
+              "share": 20
+            },
+            {
+              "grade": "d",
+              "points": "0.35"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "화순"
+          ],
+          "zone": "가-D",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.15",
+              "share": 30
+            },
+            {
+              "grade": "b",
+              "points": "0.2",
+              "share": 40
+            },
+            {
+              "grade": "c",
+              "points": "0.25",
+              "share": 20
+            },
+            {
+              "grade": "d",
+              "points": "0.35",
+              "share": 10
+            },
+            {
+              "grade": "e",
+              "points": "0.45"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "광양",
+            "구례",
+            "보성"
+          ],
+          "zone": "나-A·B",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.4",
+              "share": 20
+            },
+            {
+              "grade": "b",
+              "points": "0.45",
+              "share": 50
+            },
+            {
+              "grade": "c",
+              "points": "0.5",
+              "share": 30
+            },
+            {
+              "grade": "d",
+              "points": "0.6"
+            },
+            {
+              "grade": "e",
+              "points": "0.7"
+            },
+            {
+              "grade": "f",
+              "points": "1.0"
+            },
+            {
+              "grade": "g",
+              "points": "1.2"
+            },
+            {
+              "grade": "h",
+              "points": "1.4"
+            },
+            {
+              "grade": "i",
+              "points": "1.6"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "장흥",
+            "해남"
+          ],
+          "zone": "나-A·B",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.4",
+              "share": 20
+            },
+            {
+              "grade": "b",
+              "points": "0.45",
+              "share": 40
+            },
+            {
+              "grade": "c-1",
+              "points": "0.55",
+              "share": 20
+            },
+            {
+              "grade": "c-2",
+              "points": "0.6",
+              "share": 20
+            },
+            {
+              "grade": "d",
+              "points": "0.6"
+            },
+            {
+              "grade": "e",
+              "points": "0.7"
+            },
+            {
+              "grade": "f",
+              "points": "1.0"
+            },
+            {
+              "grade": "g",
+              "points": "1.2"
+            },
+            {
+              "grade": "h",
+              "points": "1.4"
+            },
+            {
+              "grade": "i",
+              "points": "1.6"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "해남"
+          ],
+          "zone": "나-A·B",
+          "condition": "2014.3.1.이후",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.6",
+              "share": 20
+            },
+            {
+              "grade": "b",
+              "points": "0.65",
+              "share": 40
+            },
+            {
+              "grade": "c-1",
+              "points": "0.75",
+              "share": 20
+            },
+            {
+              "grade": "c-2",
+              "points": "0.8",
+              "share": 20
+            },
+            {
+              "grade": "d",
+              "points": "0.8"
+            },
+            {
+              "grade": "e",
+              "points": "0.9"
+            },
+            {
+              "grade": "f",
+              "points": "1.2"
+            },
+            {
+              "grade": "g",
+              "points": "1.4"
+            },
+            {
+              "grade": "h",
+              "points": "1.6"
+            },
+            {
+              "grade": "i",
+              "points": "1.8"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "강진"
+          ],
+          "zone": "나-A·B",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.4",
+              "share": 20
+            },
+            {
+              "grade": "b",
+              "points": "0.45",
+              "share": 50
+            },
+            {
+              "grade": "c-1",
+              "points": "0.55",
+              "share": 15
+            },
+            {
+              "grade": "c-2",
+              "points": "0.6",
+              "share": 15
+            },
+            {
+              "grade": "d",
+              "points": "0.6"
+            },
+            {
+              "grade": "e",
+              "points": "0.7"
+            },
+            {
+              "grade": "f",
+              "points": "1.0"
+            },
+            {
+              "grade": "g",
+              "points": "1.2"
+            },
+            {
+              "grade": "h",
+              "points": "1.4"
+            },
+            {
+              "grade": "i",
+              "points": "1.6"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "고흥"
+          ],
+          "zone": "나-C",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "b",
+              "points": "0.9",
+              "share": 30
+            },
+            {
+              "grade": "c",
+              "points": "1.0",
+              "share": 70
+            },
+            {
+              "grade": "d",
+              "points": "1.2"
+            },
+            {
+              "grade": "e",
+              "points": "1.2"
+            },
+            {
+              "grade": "f",
+              "points": "1.5"
+            },
+            {
+              "grade": "g",
+              "points": "1.7"
+            },
+            {
+              "grade": "h",
+              "points": "1.9"
+            },
+            {
+              "grade": "i",
+              "points": "2.1"
+            },
+            {
+              "grade": "j",
+              "points": "3.0"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "완도",
+            "진도",
+            "신안"
+          ],
+          "zone": "나-C",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "b",
+              "points": "1.2",
+              "share": 30
+            },
+            {
+              "grade": "c",
+              "points": "1.3",
+              "share": 70
+            },
+            {
+              "grade": "d",
+              "points": "1.4"
+            },
+            {
+              "grade": "e",
+              "points": "1.4"
+            },
+            {
+              "grade": "f",
+              "points": "1.5"
+            },
+            {
+              "grade": "g",
+              "points": "1.7"
+            },
+            {
+              "grade": "h",
+              "points": "1.9"
+            },
+            {
+              "grade": "i",
+              "points": "2.1"
+            },
+            {
+              "grade": "j",
+              "points": "3.0"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "여수"
+          ],
+          "zone": "나-D",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.3",
+              "share": 30
+            },
+            {
+              "grade": "b",
+              "points": "0.35",
+              "share": 40
+            },
+            {
+              "grade": "c",
+              "points": "0.4",
+              "share": 30
+            },
+            {
+              "grade": "d",
+              "points": "0.4"
+            },
+            {
+              "grade": "e",
+              "points": "0.5"
+            },
+            {
+              "grade": "f",
+              "points": "0.8"
+            },
+            {
+              "grade": "g",
+              "points": "1.0"
+            },
+            {
+              "grade": "h",
+              "points": "1.2"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "여수"
+          ],
+          "zone": "나-D",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "b",
+              "points": "0.75",
+              "share": 50
+            },
+            {
+              "grade": "c",
+              "points": "0.8",
+              "share": 50
+            },
+            {
+              "grade": "d",
+              "points": "0.95"
+            },
+            {
+              "grade": "e",
+              "points": "1.15"
+            },
+            {
+              "grade": "f",
+              "points": "1.5"
+            },
+            {
+              "grade": "g",
+              "points": "1.7"
+            },
+            {
+              "grade": "h",
+              "points": "1.9"
+            },
+            {
+              "grade": "i",
+              "points": "2.1"
+            },
+            {
+              "grade": "j",
+              "points": "3.0"
+            }
+          ]
+        }
+      ],
+      "limits": [
+        {
+          "zone": "가-A",
+          "districts": [
+            "목포"
+          ],
+          "cityLimit": "8년",
+          "zoneLimit": "8년",
+          "territoryLimit": "13년"
+        },
+        {
+          "zone": "가-B",
+          "districts": [
+            "순천"
+          ],
+          "cityLimit": "10년",
+          "zoneLimit": "10년",
+          "territoryLimit": "13년"
+        },
+        {
+          "zone": "가-C",
+          "districts": [
+            "곡성",
+            "영암",
+            "무안",
+            "함평",
+            "영광"
+          ],
+          "cityLimit": "13년",
+          "zoneLimit": "13년",
+          "territoryLimit": "13년"
+        },
+        {
+          "zone": "가-D",
+          "districts": [
+            "나주",
+            "담양",
+            "화순",
+            "장성"
+          ],
+          "cityLimit": "8년",
+          "zoneLimit": "8년",
+          "territoryLimit": "13년"
+        },
+        {
+          "zone": "나-A",
+          "districts": [
+            "광양",
+            "구례",
+            "보성",
+            "장흥",
+            "강진",
+            "해남"
+          ],
+          "cityLimit": "15년",
+          "zoneLimit": "15년",
+          "territoryLimit": "무한"
+        },
+        {
+          "zone": "나-B",
+          "districts": [
+            "광양",
+            "구례",
+            "보성",
+            "장흥",
+            "강진",
+            "해남"
+          ],
+          "cityLimit": "8년",
+          "zoneLimit": "8년",
+          "territoryLimit": "무한"
+        },
+        {
+          "zone": "나-C",
+          "districts": [
+            "고흥",
+            "완도",
+            "진도",
+            "신안"
+          ],
+          "cityLimit": "무한",
+          "zoneLimit": "무한",
+          "territoryLimit": "무한"
+        },
+        {
+          "zone": "나-D",
+          "districts": [
+            "여수"
+          ],
+          "cityLimit": "15년",
+          "zoneLimit": "15년",
+          "territoryLimit": "무한"
+        }
+      ]
+    },
+    {
+      "id": "jne-2026",
+      "region": "jeonnam",
+      "year": 2026,
+      "from": "2026-03-01",
+      "until": "2027-03-01",
+      "scope": "전남 유·초등 교육공무원",
+      "reference": {
+        "sourceId": "move-jne26-pdf",
+        "page": 21,
+        "label": "제35조 <표 2>"
+      },
+      "limitReference": {
+        "sourceId": "move-jne26-pdf",
+        "page": 17,
+        "label": "제34조 <표 1>"
+      },
+      "schoolSet": "jne-school-2026",
+      "limitsNote": "일반 교사 <표 1> 기준입니다. 나-A는 법정도서 또는 나-C 근무 이력 등 별도 요건을 충족하는 경우입니다. 비교과·특수학교 및 여수의 근속 산정 예외는 제34조에서 확인하세요.",
+      "notes": [
+        "여수의 상암·중흥·묘도는 원문에서 읍·면 소재 학교로 봅니다.",
+        "화순의 벽지 라(d) 적용 학교는 원문에 따른 배정 비율이 있습니다."
+      ],
+      "rows": [
+        {
+          "districts": [
+            "목포"
+          ],
+          "zone": "가-A",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.2",
+              "share": 30
+            },
+            {
+              "grade": "b",
+              "points": "0.25",
+              "share": 50
+            },
+            {
+              "grade": "c",
+              "points": "0.3",
+              "share": 20
+            },
+            {
+              "grade": "d",
+              "points": "0.4"
+            },
+            {
+              "grade": "e",
+              "points": "0.5"
+            },
+            {
+              "grade": "f",
+              "points": "0.8"
+            },
+            {
+              "grade": "g",
+              "points": "1.0"
+            },
+            {
+              "grade": "h",
+              "points": "1.2"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "순천"
+          ],
+          "zone": "가-B",
+          "condition": "동",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.2",
+              "share": 30
+            },
+            {
+              "grade": "b",
+              "points": "0.25",
+              "share": 50
+            },
+            {
+              "grade": "c",
+              "points": "0.3",
+              "share": 20
+            },
+            {
+              "grade": "d",
+              "points": "0.4"
+            },
+            {
+              "grade": "e",
+              "points": "0.5"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "순천"
+          ],
+          "zone": "가-B",
+          "condition": "읍·면",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.4",
+              "share": 20
+            },
+            {
+              "grade": "b",
+              "points": "0.45",
+              "share": 50
+            },
+            {
+              "grade": "c",
+              "points": "0.5",
+              "share": 30
+            },
+            {
+              "grade": "d",
+              "points": "0.6"
+            },
+            {
+              "grade": "e",
+              "points": "0.7"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "곡성",
+            "영암",
+            "무안",
+            "함평",
+            "영광"
+          ],
+          "zone": "가-C",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.25",
+              "share": 30
+            },
+            {
+              "grade": "b",
+              "points": "0.3",
+              "share": 50
+            },
+            {
+              "grade": "c",
+              "points": "0.35",
+              "share": 20
+            },
+            {
+              "grade": "d",
+              "points": "0.45"
+            },
+            {
+              "grade": "e",
+              "points": "0.55"
+            },
+            {
+              "grade": "f",
+              "points": "0.8"
+            },
+            {
+              "grade": "g",
+              "points": "1.0"
+            },
+            {
+              "grade": "h",
+              "points": "1.2"
+            },
+            {
+              "grade": "i",
+              "points": "1.4"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "나주",
+            "담양",
+            "장성"
+          ],
+          "zone": "가-D",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.15",
+              "share": 30
+            },
+            {
+              "grade": "b",
+              "points": "0.2",
+              "share": 50
+            },
+            {
+              "grade": "c",
+              "points": "0.25",
+              "share": 20
+            },
+            {
+              "grade": "d",
+              "points": "0.35"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "화순"
+          ],
+          "zone": "가-D",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.15",
+              "share": 30
+            },
+            {
+              "grade": "b",
+              "points": "0.2",
+              "share": 40
+            },
+            {
+              "grade": "c",
+              "points": "0.25",
+              "share": 20
+            },
+            {
+              "grade": "d",
+              "points": "0.35",
+              "share": 10
+            },
+            {
+              "grade": "e",
+              "points": "0.45"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "광양",
+            "구례",
+            "보성"
+          ],
+          "zone": "나-A·B",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.4",
+              "share": 20
+            },
+            {
+              "grade": "b",
+              "points": "0.45",
+              "share": 50
+            },
+            {
+              "grade": "c",
+              "points": "0.5",
+              "share": 30
+            },
+            {
+              "grade": "d",
+              "points": "0.6"
+            },
+            {
+              "grade": "e",
+              "points": "0.7"
+            },
+            {
+              "grade": "f",
+              "points": "1.0"
+            },
+            {
+              "grade": "g",
+              "points": "1.2"
+            },
+            {
+              "grade": "h",
+              "points": "1.4"
+            },
+            {
+              "grade": "i",
+              "points": "1.6"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "장흥",
+            "해남"
+          ],
+          "zone": "나-A·B",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.4",
+              "share": 20
+            },
+            {
+              "grade": "b",
+              "points": "0.45",
+              "share": 40
+            },
+            {
+              "grade": "c-1",
+              "points": "0.55",
+              "share": 20
+            },
+            {
+              "grade": "c-2",
+              "points": "0.6",
+              "share": 20
+            },
+            {
+              "grade": "d",
+              "points": "0.6"
+            },
+            {
+              "grade": "e",
+              "points": "0.7"
+            },
+            {
+              "grade": "f",
+              "points": "1.0"
+            },
+            {
+              "grade": "g",
+              "points": "1.2"
+            },
+            {
+              "grade": "h",
+              "points": "1.4"
+            },
+            {
+              "grade": "i",
+              "points": "1.6"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "해남"
+          ],
+          "zone": "나-A·B",
+          "condition": "2014.3.1.이후",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.6",
+              "share": 20
+            },
+            {
+              "grade": "b",
+              "points": "0.65",
+              "share": 40
+            },
+            {
+              "grade": "c-1",
+              "points": "0.75",
+              "share": 20
+            },
+            {
+              "grade": "c-2",
+              "points": "0.8",
+              "share": 20
+            },
+            {
+              "grade": "d",
+              "points": "0.8"
+            },
+            {
+              "grade": "e",
+              "points": "0.9"
+            },
+            {
+              "grade": "f",
+              "points": "1.2"
+            },
+            {
+              "grade": "g",
+              "points": "1.4"
+            },
+            {
+              "grade": "h",
+              "points": "1.6"
+            },
+            {
+              "grade": "i",
+              "points": "1.8"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "강진"
+          ],
+          "zone": "나-A·B",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.4",
+              "share": 20
+            },
+            {
+              "grade": "b",
+              "points": "0.45",
+              "share": 50
+            },
+            {
+              "grade": "c-1",
+              "points": "0.55",
+              "share": 15
+            },
+            {
+              "grade": "c-2",
+              "points": "0.6",
+              "share": 15
+            },
+            {
+              "grade": "d",
+              "points": "0.6"
+            },
+            {
+              "grade": "e",
+              "points": "0.7"
+            },
+            {
+              "grade": "f",
+              "points": "1.0"
+            },
+            {
+              "grade": "g",
+              "points": "1.2"
+            },
+            {
+              "grade": "h",
+              "points": "1.4"
+            },
+            {
+              "grade": "i",
+              "points": "1.6"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "고흥"
+          ],
+          "zone": "나-C",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "b",
+              "points": "0.9",
+              "share": 30
+            },
+            {
+              "grade": "c",
+              "points": "1.0",
+              "share": 70
+            },
+            {
+              "grade": "d",
+              "points": "1.2"
+            },
+            {
+              "grade": "e",
+              "points": "1.2"
+            },
+            {
+              "grade": "f",
+              "points": "1.5"
+            },
+            {
+              "grade": "g",
+              "points": "1.7"
+            },
+            {
+              "grade": "h",
+              "points": "1.9"
+            },
+            {
+              "grade": "i",
+              "points": "2.1"
+            },
+            {
+              "grade": "j",
+              "points": "3.0"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "완도",
+            "진도",
+            "신안"
+          ],
+          "zone": "나-C",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "b",
+              "points": "1.2",
+              "share": 30
+            },
+            {
+              "grade": "c",
+              "points": "1.3",
+              "share": 70
+            },
+            {
+              "grade": "d",
+              "points": "1.4"
+            },
+            {
+              "grade": "e",
+              "points": "1.4"
+            },
+            {
+              "grade": "f",
+              "points": "1.5"
+            },
+            {
+              "grade": "g",
+              "points": "1.7"
+            },
+            {
+              "grade": "h",
+              "points": "1.9"
+            },
+            {
+              "grade": "i",
+              "points": "2.1"
+            },
+            {
+              "grade": "j",
+              "points": "3.0"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "여수"
+          ],
+          "zone": "나-D",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "a",
+              "points": "0.3",
+              "share": 30
+            },
+            {
+              "grade": "b",
+              "points": "0.35",
+              "share": 40
+            },
+            {
+              "grade": "c",
+              "points": "0.4",
+              "share": 30
+            },
+            {
+              "grade": "d",
+              "points": "0.4"
+            },
+            {
+              "grade": "e",
+              "points": "0.5"
+            },
+            {
+              "grade": "f",
+              "points": "0.8"
+            },
+            {
+              "grade": "g",
+              "points": "1.0"
+            },
+            {
+              "grade": "h",
+              "points": "1.2"
+            }
+          ]
+        },
+        {
+          "districts": [
+            "여수"
+          ],
+          "zone": "나-D",
+          "condition": "",
+          "rates": [
+            {
+              "grade": "b",
+              "points": "0.75",
+              "share": 50
+            },
+            {
+              "grade": "c",
+              "points": "0.8",
+              "share": 50
+            },
+            {
+              "grade": "d",
+              "points": "0.95"
+            },
+            {
+              "grade": "e",
+              "points": "1.15"
+            },
+            {
+              "grade": "f",
+              "points": "1.5"
+            },
+            {
+              "grade": "g",
+              "points": "1.7"
+            },
+            {
+              "grade": "h",
+              "points": "1.9"
+            },
+            {
+              "grade": "i",
+              "points": "2.1"
+            },
+            {
+              "grade": "j",
+              "points": "3.0"
+            }
+          ]
+        }
+      ],
+      "limits": [
+        {
+          "zone": "가-A",
+          "districts": [
+            "목포"
+          ],
+          "cityLimit": "8년",
+          "zoneLimit": "8년",
+          "territoryLimit": "13년"
+        },
+        {
+          "zone": "가-B",
+          "districts": [
+            "순천"
+          ],
+          "cityLimit": "10년",
+          "zoneLimit": "10년",
+          "territoryLimit": "13년"
+        },
+        {
+          "zone": "가-C",
+          "districts": [
+            "곡성",
+            "영암",
+            "무안",
+            "함평",
+            "영광"
+          ],
+          "cityLimit": "13년",
+          "zoneLimit": "13년",
+          "territoryLimit": "13년"
+        },
+        {
+          "zone": "가-D",
+          "districts": [
+            "나주",
+            "담양",
+            "화순",
+            "장성"
+          ],
+          "cityLimit": "8년",
+          "zoneLimit": "8년",
+          "territoryLimit": "13년"
+        },
+        {
+          "zone": "나-A",
+          "districts": [
+            "광양",
+            "구례",
+            "보성",
+            "장흥",
+            "강진",
+            "해남"
+          ],
+          "cityLimit": "15년",
+          "zoneLimit": "15년",
+          "territoryLimit": "무한"
+        },
+        {
+          "zone": "나-B",
+          "districts": [
+            "광양",
+            "구례",
+            "보성",
+            "장흥",
+            "강진",
+            "해남"
+          ],
+          "cityLimit": "8년",
+          "zoneLimit": "8년",
+          "territoryLimit": "무한"
+        },
+        {
+          "zone": "나-C",
+          "districts": [
+            "고흥",
+            "완도",
+            "진도",
+            "신안"
+          ],
+          "cityLimit": "무한",
+          "zoneLimit": "무한",
+          "territoryLimit": "무한"
+        },
+        {
+          "zone": "나-D",
+          "districts": [
+            "여수"
+          ],
+          "cityLimit": "15년",
+          "zoneLimit": "15년",
+          "territoryLimit": "무한"
+        }
+      ]
+    }
+  ],
+  "rural": {
+    "region": "jeonnam",
+    "rateFrom": "2026-03-01",
+    "limitChange": "2028-03-01",
+    "transitionLimit": "1.0",
+    "limit": "1.5",
+    "cityOnlyLimit": "1.0",
+    "periods": [
+      {
+        "label": "2026. 3. 1. 이후 근무경력",
+        "rates": [
+          [
+            "1",
+            "0.0114",
+            "0.00038"
+          ],
+          [
+            "2",
+            "0.0105",
+            "0.00035"
+          ],
+          [
+            "3",
+            "0.0097",
+            "0.00032"
+          ],
+          [
+            "4",
+            "0.0079",
+            "0.00026"
+          ],
+          [
+            "5",
+            "0.0063",
+            "0.00021"
+          ],
+          [
+            "6",
+            "0.0053",
+            "0.00018"
+          ]
+        ]
+      },
+      {
+        "label": "2013. 3. 1. ~ 2026. 2. 28. 근무경력",
+        "rates": [
+          [
+            "1",
+            "0.012",
+            "0.0004"
+          ],
+          [
+            "2",
+            "0.008",
+            "0.00027"
+          ],
+          [
+            "3",
+            "0.006",
+            "0.0002"
+          ]
+        ]
+      },
+      {
+        "label": "1995. 1. 1. ~ 2013. 2. 28. 근무경력",
+        "rates": [
+          [
+            "지정학교",
+            "0.0119",
+            "0.0004"
+          ]
+        ]
+      }
+    ],
+    "references": [
+      {
+        "sourceId": "jne-rules",
+        "label": "가산점 산정규정 제3조·제4조 및 부칙"
+      },
+      {
+        "sourceId": "move-jne-promotion",
+        "page": 134,
+        "label": "평정업무 처리요령 PDF 134~135쪽"
+      }
+    ]
+  },
+  "islands": {
+    "nationalSet": "kr-islands-2026",
+    "nationalSource": "move-law-island26",
+    "region": "jeonnam",
+    "promotionLimit": "3.0",
+    "promotionRates": [
+      [
+        "가",
+        "0.167",
+        "0.0056",
+        "0.084",
+        "0.0028"
+      ],
+      [
+        "나",
+        "0.125",
+        "0.0042",
+        "0.063",
+        "0.0021"
+      ],
+      [
+        "다",
+        "0.084",
+        "0.0028",
+        "0.050",
+        "0.0017"
+      ],
+      [
+        "라",
+        "0.063",
+        "0.0021",
+        "0.042",
+        "0.0014"
+      ]
+    ],
+    "references": [
+      {
+        "sourceId": "islands",
+        "label": "도서·벽지 교육진흥법 시행규칙 제2조"
+      },
+      {
+        "sourceId": "move-jne-promotion",
+        "page": 43,
+        "label": "전남 평정업무 처리요령 PDF 43~44쪽"
+      }
+    ]
+  },
+  "briefs": [
+    {
+      "id": "regular-jeonnam",
+      "scope": "2027학년도 · 종전 전남 관할",
+      "title": "전남 정기 전보와 점수",
+      "body": "관내 학교 이동은 교육지원청 기준을 함께 봅니다. 시·군·구역·권역을 옮길 때는 해당 단위에서 쌓은 근무지역점을 확인합니다. 근무지역점은 현임 인사권역의 8년 이내 인정 근무월수와 인사 급지의 월배점을 바탕으로 산정합니다.",
+      "details": [
+        "전보 점수에는 근무지역점 외에 교육활동유공실적점, 경력·다자녀·영재교육원·늘봄전담실장 부가점이 있습니다.",
+        "정기전보 사유, 유예 가능 여부, 경합 순위는 같은 기준의 제36~40조를 확인하세요."
+      ],
+      "references": [
+        {
+          "sourceId": "move-jne27-pdf",
+          "page": 23,
+          "label": "제35조 및 제36~40조"
+        },
+        {
+          "sourceId": "jne-2027",
+          "label": "11월 추가 개정 공고"
+        }
+      ]
+    },
+    {
+      "id": "new-teacher-jeonnam",
+      "scope": "2027학년도 · 종전 전남 관할",
+      "title": "신규 교사의 첫 배정과 연간 일정",
+      "body": "신규교사 배정·임용은 제2장, 재직 교사 전보는 제4장을 보세요. 첫 발령 학교의 인사 급지와 발령일을 기록하고, 전보 신청 때 관할 교육지원청의 계획과 제출 서식을 확인할 수 있습니다.",
+      "references": [
+        {
+          "sourceId": "move-jne27-pdf",
+          "page": 8,
+          "label": "제2장 신규교사 배정·임용"
+        },
+        {
+          "sourceId": "move-jne27-july",
+          "label": "7월 최초 공고(첨부 원문)"
+        }
+      ]
+    },
+    {
+      "id": "statutory-island-transfer",
+      "scope": "2027학년도 · 종전 전남 관할",
+      "title": "법정도서 경력의 전보 부가점",
+      "body": "‘나’ 권역의 법정도서 근무경력에는 전보 점수의 경력부가점이 적용될 수 있습니다. 근무 2년부터 5년까지 제35조 <표 3>의 구간별로 5~35점입니다. 도서 급지를 적용하는 학교·학급 근무도 해당 구간에 포함됩니다.",
+      "references": [
+        {
+          "sourceId": "move-jne27-pdf",
+          "page": 25,
+          "label": "제35조 제3항 <표 3>"
+        }
+      ]
+    },
+    {
+      "id": "rural-settlement",
+      "scope": "2027학년도 · 장흥·강진·해남",
+      "title": "농산어촌정착교원제",
+      "body": "장흥·강진·해남 중 해당 지역에서 주민등록이 계속 5년 이상인 초등교사는 별도 계획에 따라 현임 군 근속상한연한 이후에도 근무할 수 있습니다. 유치원 교사는 해남지역이 대상입니다.",
+      "references": [
+        {
+          "sourceId": "move-jne27-pdf",
+          "page": 23,
+          "label": "제34조의2"
+        }
+      ]
+    },
+    {
+      "id": "exchange-jeonnam-gwangju",
+      "scope": "2027. 3. 1.자 · 전남 유·초등",
+      "title": "종전 전남·광주 관할구역 간 교류·교환",
+      "body": "전남 기준 제62조는 종전 관할구역 간 인사교류를 별도 계획에 따르도록 합니다. 2027년 3월 1일자 전남 유·초등 계획에서 신청 대상, 제출 자료, 교류·교환 절차를 확인할 수 있습니다.",
+      "references": [
+        {
+          "sourceId": "move-jne27-pdf",
+          "page": 36,
+          "label": "제62조"
+        },
+        {
+          "sourceId": "move-jne-gj",
+          "label": "교류·교환 계획 및 서식"
+        },
+        {
+          "sourceId": "integration",
+          "label": "통합특별시법 제78조"
+        }
+      ]
+    },
+    {
+      "id": "exchange-sido",
+      "scope": "2027. 3. 1.자 · 전남 유·초등",
+      "title": "타 시·도 교류·교환과 가산점",
+      "body": "다른 시·도 이동은 동일 자격 간 교류·교환을 기본으로 하며, 해당 연도 계획의 요건과 예외가 적용됩니다. 전남으로 교류 전입 시 선택가산점은 전남 명부작성권자가 정한 항목과 배점 기준으로 인정합니다.",
+      "references": [
+        {
+          "sourceId": "move-jne-sido",
+          "label": "시·도 간 계획과 제출 양식"
+        },
+        {
+          "sourceId": "move-jne27-pdf",
+          "page": 35,
+          "label": "제56조 교류 전입자의 승진 가산점"
+        }
+      ]
+    },
+    {
+      "id": "regular-gwangju",
+      "scope": "2027학년도 · 광주동·서부교육지원청",
+      "title": "광주 정기 전보와 인사구역",
+      "body": "광주 동·서부는 교사 전보에서 하나의 인사지역이며, 희망 학교 선택에는 교육지원청별 학교군을 사용합니다. 업무처리지침에서 일반 희망자는 현임교 1년 이상, 만료자는 4년 이상을 기본으로 안내합니다. 유예와 예외는 지침의 해당 조항을 확인하세요.",
+      "references": [
+        {
+          "sourceId": "move-gj27-pdf",
+          "page": 2,
+          "label": "업무처리지침 PDF 1~3쪽"
+        },
+        {
+          "sourceId": "gwangju-2027",
+          "label": "광주교육청 2027학년도 인사관리기준"
+        }
+      ]
+    }
+  ],
+  "searchEntries": [
+    {
+      "path": "",
+      "title": "전남 교원 인사이동 · 인사 급지",
+      "summary": "2026·2027학년도 시·군별 월배점, 배정 비율과 인사권역 근속상한",
+      "aliases": [
+        "인사이동",
+        "인사급지",
+        "교사 전보 점수",
+        "근무지역점",
+        "여수 급지",
+        "전남 초등 전보",
+        "전남 인사권역"
+      ]
+    },
+    {
+      "path": "rural",
+      "title": "전남 농어촌·시 지역 균형발전학교 점수",
+      "summary": "승진 선택가산점의 기간별 월·일 배점과 합산 상한",
+      "aliases": [
+        "농어촌 점수",
+        "농·어촌 가산점",
+        "농어촌 학교",
+        "농촌 점수",
+        "어촌 점수"
+      ]
+    },
+    {
+      "path": "islands",
+      "title": "전국 도서·벽지 및 접적 지역",
+      "summary": "법정 등급과 학교 검색, 전남 승진 가산점 배점",
+      "aliases": [
+        "도서 벽지",
+        "도서벽지",
+        "섬 학교",
+        "도서 학교",
+        "도서 점수",
+        "벽지 점수",
+        "접적"
+      ]
+    },
+    {
+      "path": "schools",
+      "title": "학교별 인사 급지·지정 찾아보기",
+      "summary": "전남 전보 급지, 농어촌 지정 이력, 전국 도서·벽지·접적 등급을 학교명으로 검색",
+      "aliases": [
+        "학교 급지 검색",
+        "학교 이름",
+        "인사 급지 일람표",
+        "지정 학교"
+      ]
+    },
+    {
+      "path": "moves",
+      "title": "교사 전보·전남 광주 및 시도 간 교류·교환",
+      "summary": "정기전보, 신규교사 배정, 농산어촌정착교원제와 관련 공고",
+      "aliases": [
+        "전보",
+        "인사교류",
+        "전보 내신",
+        "광주 인사 이동",
+        "타시도 교류",
+        "교사 전출"
+      ]
+    }
+  ]
+}
