@@ -87,6 +87,13 @@ test("2027년 광주 유·초등 길잡이와 학교군 공고가 전남 기준�
   assert.equal(new URL(allSources.find(item=>item.id === rule.sources[0]).url).searchParams.get("number"),"6147");
 });
 
+test("전남·광주 비교표는 지역 기준 검색 결과에서 바로 열린다", () => {
+  const index = makeSearchIndex(catalog,"2026-12-05");
+  for (const query of ["전남 광주 비교","전남 광주 전보 점수 비교","전남 광주 학교 급지 인사구역 비교"]) {
+    assert.equal(search(index,query,"region")[0]?.href,"#/regions/compare");
+  }
+});
+
 test("전남 연구학교와 농어촌 상한의 판본 경계가 정확하다", () => {
   const amount = (key, date) => catalog.rules.find(rule => rule.region === "jeonnam" && rule.key === key && appliesOn(rule,date))?.amount;
   assert.equal(amount("research-cap","2027-02-28"), "합산 상한 1.25점");

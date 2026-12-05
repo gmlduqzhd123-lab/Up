@@ -374,6 +374,7 @@ function schoolsPage(catalog, archive, status, params, today) {
     ${allSets.some(set=>set.kind === "zone") ? `<nav class="chips" aria-label="지역별 전보 학교 자료">
       <a class="chip" href="${transferRoute("schools",{q,kind:"grade",province:"전남"})}"${province === "전남" && activeSets.length && activeSets.every(set=>set.kind === "grade") ? ' aria-current="page"' : ""}>전남 인사 급지</a>
       <a class="chip" href="${gwangjuSchoolRoute(q)}"${province === "광주" && zoneScope ? ' aria-current="page"' : ""}>광주 학교군·유치원군</a>
+      <a class="chip" href="#/regions/compare?topic=schools">전남·광주 기준 비교</a>
     </nav>` : ""}
     <form class="panel transfer-school-form" data-form="transfer-schools" aria-label="학교별 인사 급지와 지정 이력 검색">
       <div class="form-field"><label for="transfer-school-query">${zoneScope ? "학교·유치원 이름 또는 인사구역" : "학교명 또는 시·군"}</label>
@@ -572,6 +573,7 @@ export function transferPage(catalog, archive, status, tab, params, today) {
       ${tab !== "schools" && tab !== "calculator" ? `<nav class="chips" aria-label="교원 인사이동 관할">
         <a class="chip" href="${transferRoute(tab,{region:"jeonnam",asOf:params.get("asOf")})}"${region?.id === "jeonnam" && (tab !== "moves" || params.has("region") || params.has("edition") || params.has("local")) ? ' aria-current="page"' : ""}>전남 기준</a>
         <a class="chip" href="${transferRoute(tab,{region:"gwangju"})}"${region?.id === "gwangju" ? ' aria-current="page"' : ""}>광주 기준</a>
+        <a class="chip" href="#/regions/compare?topic=transfer">전남·광주 기준 비교</a>
       </nav>` : ""}
       ${content}
     </div>

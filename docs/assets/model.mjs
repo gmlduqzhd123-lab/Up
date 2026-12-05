@@ -135,6 +135,7 @@ const preferredGuides = new Map([
 
 export function makeSearchIndex(catalog, today) {
   const regionById = new Map(catalog.regions.map(region => [region.id, region]));
+  const comparison = catalog.personnelComparison;
   const items = [
     ...catalog.guides.map(guide => ({ type: "guide", title: guide.title, summary: guide.summary, aliases: [guide.label, ...guide.aliases], body: indexedText(guide.blocks), href: makeRoute(`guide/${guide.id}`) })),
     ...catalog.professionalGuides.map(guide => ({ type: "professional", title: guide.title, summary: guide.summary, aliases: [guide.label, ...guide.aliases], body: indexedText(guide.blocks), href: makeRoute(`professional/${guide.id}`) })),
@@ -144,6 +145,7 @@ export function makeSearchIndex(catalog, today) {
     }),
     ...catalog.glossary.map(term => ({ type: "term", title: term.term, summary: term.summary, aliases: term.aliases, href: makeRoute(`glossary/${term.id}`) })),
     ...catalog.regions.map(region => ({ type: "region", title: `${region.name} 지역 기준`, summary: region.summary, aliases: [region.name, ...region.aliases], body: region.authority, href: makeRoute(`regions/${region.id}`) })),
+    ...(comparison ? [{ type:"region", title:comparison.title, summary:comparison.summary, aliases:comparison.aliases, href:makeRoute("regions/compare") }] : []),
     ...catalog.rules.map(rule => {
       const region = regionById.get(rule.region);
       const asOf = appliesOn(rule, today) ? today : rule.from;

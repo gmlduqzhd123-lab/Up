@@ -78,6 +78,7 @@ export function home(catalog) {
           <span><strong>${e(region.name)}</strong><time datetime="${asOf}">${e(displayDate(asOf))} 기준</time></span>
           ${icon("arrow-up-right")}
         </a>`).join("")}
+        <a class="hero-compare" href="#/regions/compare"><strong>전남·광주 기준 비교</strong>${icon("arrow-up-right")}</a>
       </aside>
     </section>
     <nav class="home-cards" aria-label="주요 바로가기">
@@ -242,7 +243,10 @@ function regionOverview(region, catalog, chosen, today, activeRules) {
       </div>
     </div>` : '<h2 class="region-official-heading">교육청 공식 자료</h2>'}
     ${officialSources(region, catalog, activeRules)}
-    ${guide ? `<div><a class="button primary" href="${route(`guide/${guide.id}`)}">${e(guide.title)} 보기</a></div>` : ""}
+    ${guide ? `<div class="actions">
+      <a class="button primary" href="${route(`guide/${guide.id}`)}">${e(guide.title)} 보기</a>
+      <a class="button" href="#/regions/compare">전남·광주 기준 비교</a>
+    </div>` : ""}
     ${sharePageControl()}
   </section>`;
 }
@@ -317,7 +321,7 @@ export function regionsPage(catalog, region, asOf, today, selectedRuleId) {
     ${region ? heading(`${region.name} 지역 기준`, region.summary, {label:"지역 기준",href:"#/regions"}) :
       heading("내 지역 기준", "권역을 선택해 교육청의 공식 인사자료를 찾으세요. 전남·광주는 조회 기준일에 따른 상세 해설도 제공합니다.")}
     <div class="stack">
-      ${region ? regionOverview(region, catalog, chosen, today, activeRules) : ""}
+      ${region ? regionOverview(region, catalog, chosen, today, activeRules) : '<div><a class="button" href="#/regions/compare">전남·광주 기준 비교</a></div>'}
       <form class="panel region-filters" data-form="region" aria-label="지역과 조회 기준일 선택">
         <div class="form-field"><label for="region-select">권역</label>
           <select id="region-select" name="region" required>

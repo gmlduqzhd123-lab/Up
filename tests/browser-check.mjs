@@ -117,6 +117,11 @@ async function checkProfile(label, options, touch) {
       await choose(homeLink, touch);
       await pageIs(page, homeHeading);
     }
+    await choose(page.getByRole("link",{name:"전남·광주 기준 비교",exact:true}),touch);
+    await pageIs(page, "2027학년도 전남·광주 승진·전보 비교");
+    await checkAxe(page, `${label} personnel comparison`);
+    await choose(homeLink,touch);
+    await pageIs(page, homeHeading);
     await choose(page.getByRole("link", { name:"교감·교장 준비" }), touch);
     await pageIs(page, "교사에서 교감까지");
     assert.equal(await page.locator(".timeline-step").count(), 4);

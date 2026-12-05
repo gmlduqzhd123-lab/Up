@@ -40,6 +40,55 @@ async function review(name, viewport, touch) {
     }
     await capture(page,name+"-home-quick");
 
+    const compare = page.getByRole("link",{name:"전남·광주 기준 비교",exact:true});
+    const compareBox = await compare.boundingBox();
+    assert.ok(compareBox.y + compareBox.height <= viewport.height);
+    await activate(compare);
+    await page.getByRole("heading",{name:"2027학년도 전남·광주 승진·전보 비교",exact:true}).waitFor();
+    const promotions = page.getByRole("table",{name:"승진 가산점",exact:true});
+    const transfer = page.getByRole("table",{name:"전보 점수·근무연한",exact:true});
+    const schoolComparison = page.getByRole("table",{name:"학교 급지·인사구역",exact:true});
+    for (const table of [promotions,transfer,schoolComparison]) {
+      assert.deepEqual(await table.getByRole("columnheader").allTextContents(),["항목","전남","광주"]);
+      const left = await table.getByRole("columnheader",{name:"전남",exact:true}).boundingBox();
+      const right = await table.getByRole("columnheader",{name:"광주",exact:true}).boundingBox();
+      assert.ok(left.x < right.x && Math.abs(left.y - right.y) < 1 && right.x + right.width <= viewport.width);
+    }
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    const research = promotions.getByRole("row",{name:/연구학교 근무/});
+    assert.match(await research.getByRole("cell").nth(0).textContent(),/0\.0144점[\s\S]*3월 1일[\s\S]*1\.25점/);
+    assert.match(await research.getByRole("cell").nth(1).textContent(),/0\.012점[\s\S]*1\.0점/);
+    await capture(page,name+"-personnel-comparison");
+
+    const topics = page.getByRole("navigation",{name:"비교표 바로가기"});
+    await activate(topics.getByRole("link",{name:"전보 점수·근무연한",exact:true}));
+    await page.waitForFunction(()=>document.activeElement.id === "comparison-transfer-title");
+    await page.reload();
+    await page.waitForFunction(()=>document.activeElement.id === "comparison-transfer-title");
+    assert.equal(await topics.getByRole("link",{name:"전보 점수·근무연한",exact:true}).getAttribute("aria-current"),"location");
+    const score = transfer.getByRole("row",{name:/기본 전보 점수/});
+    assert.match(await score.getByRole("cell").nth(0).textContent(),/최대 8년/);
+    assert.match(await score.getByRole("cell").nth(1).textContent(),/월 1\.0점 · 최대 48점/);
+    assert.match(await transfer.getByRole("row",{name:/^근무연한/}).getByRole("cell").nth(1).textContent(),/만료는 4년/);
+    await activate(page.getByText("전보 점수·근무연한 공식 근거",{exact:true}));
+    assert.match(await page.getByRole("link",{name:/전남 제34조 근속상한연한/}).getAttribute("href"),/#page=20$/);
+    await capture(page,name+"-personnel-transfer-comparison");
+
+    await activate(topics.getByRole("link",{name:"학교 급지·인사구역",exact:true}));
+    await page.waitForFunction(()=>document.activeElement.id === "comparison-schools-title");
+    await activate(schoolComparison.getByRole("link",{name:"여수한려초 급지 보기",exact:true}));
+    const jeonnamExample = page.locator(".school-record").filter({has:page.getByRole("heading",{name:"여수한려",exact:true})});
+    await jeonnamExample.getByText("b급지",{exact:true}).waitFor();
+    const returnToComparison = page.getByRole("navigation",{name:"지역별 전보 학교 자료"}).getByRole("link",{name:"전남·광주 기준 비교",exact:true});
+    await activate(returnToComparison);
+    await schoolComparison.waitFor();
+    await activate(schoolComparison.getByRole("link",{name:"광주동초 인사구역 보기",exact:true}));
+    const gwangjuExample = page.locator(".school-record").filter({has:page.getByRole("heading",{name:"광주동초등학교",exact:true})});
+    await gwangjuExample.getByText("동-5",{exact:true}).waitFor();
+    await page.goBack();
+    await schoolComparison.getByRole("link",{name:"광주동초 인사구역 보기",exact:true}).waitFor();
+
+    await open("");
     await activate(page.getByRole("link",{name:"전남 2027학년도 기준",exact:true}));
     await page.getByLabel("조회 기준일",{exact:true}).waitFor();
     await activate(page.getByRole("link",{name:"2027학년도 전남 유·초등 승진·전보 기준 보기",exact:true}));
@@ -340,7 +389,7 @@ async function review(name, viewport, touch) {
     }
 
     assert.deepEqual(errors,[]);
-    console.log(`${name} PASS · 2027 전남 인사 길잡이·원문·서식·급지 연결, 계산기 복구와 검색 흐름${touch ? ", 모바일 제목 펼치기" : ", A4 한 쪽 인쇄"}`);
+    console.log(`${name} PASS · 전남·광주 비교표, 학교 연결과 원문, 계산기 복구와 검색 흐름${touch ? ", 모바일 제목 펼치기" : ", A4 한 쪽 인쇄"}`);
   } finally {
     await context.close();
   }
@@ -361,9 +410,11 @@ async function reviewOffline() {
     await offline.getByText(/오프라인 · 저장된 자료/).waitFor();
     await page.locator(".school-record-reference").getByText(/원문 확인/).first().waitFor();
     await capture(page,"mobile-offline");
+    await page.goto(pageURL("#/regions/compare?topic=transfer"));
+    await page.getByRole("table",{name:"전보 점수·근무연한",exact:true}).waitFor();
     await context.setOffline(false);
     await offline.waitFor({state:"hidden"});
-    console.log("오프라인 PASS · 첫 방문 뒤 캐시로 학교 조회, 문서별 확인일과 연결 상태 안내");
+    console.log("오프라인 PASS · 첫 방문 뒤 캐시로 학교와 전남·광주 비교표 조회");
   } finally {
     await context.close();
   }

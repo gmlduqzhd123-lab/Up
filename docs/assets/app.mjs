@@ -5,6 +5,7 @@ import { transferTabs } from "./transfer-model.mjs";
 import { mountTransferCalculator } from "./transfer-calculator.mjs";
 import { integratedSchoolSearch, transferPage } from "./transfer-views.mjs";
 import { transferContext } from "./transfer-ui.mjs";
+import { personnelComparisonPage } from "./comparison-view.mjs";
 
 const main = document.querySelector("#main-content");
 const sitebar = document.querySelector(".sitebar");
@@ -166,6 +167,7 @@ function contentFor(segments, params) {
       break;
     }
     case "regions": {
+      if (id === "compare" && catalog.personnelComparison) return personnelComparisonPage(catalog,params.get("topic"));
       const region = catalog.regionById.get(id);
       const date = params.get("asOf");
       if (!id || region) return regionsPage(catalog, region, isDate(date) ? date : "", koreanToday, params.get("rule"));
@@ -375,10 +377,10 @@ function render({ focus = false, focusId = "" } = {}) {
       return;
     }
   }
-  const transferItem = main.querySelector("[data-transfer-item]");
-  if (transferItem) {
-    transferItem.focus({ preventScroll:true });
-    transferItem.scrollIntoView({ block:"center" });
+  const pageTarget = main.querySelector("[data-transfer-item], [data-comparison-target]");
+  if (pageTarget) {
+    pageTarget.focus({ preventScroll:true });
+    pageTarget.scrollIntoView({ block:pageTarget.hasAttribute("data-comparison-target") ? "start" : "center" });
     return;
   }
   if (focus) {

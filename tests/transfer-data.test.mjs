@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { isDate, ruleState, shorterQuestion } from "../docs/assets/model.mjs";
+import { isDate, parseRoute, ruleState, shorterQuestion } from "../docs/assets/model.mjs";
 import {
   calculateTransferPeriod, calculateTransferScore, gradeLabels, gradeSelection, schoolResults,
   transferCalculatorSchools, transferKinds, transferTabs,
@@ -120,6 +120,37 @@ test("광주 11개 인사구역의 학교군·유치원군과 전남 인사 급�
   assert.equal(find({q:"충효분교",kind:"zone"}).items.find(({set}) => set === elementary)?.record.group, "동-5");
   assert.equal(find({kind:"grade",province:"전남",set:"jne-school-2027"}).count, 481);
   assert.equal(find({kind:"zone",province:"전남"}).conflict, true);
+});
+
+test("지역 비교표의 공식 근거·학교별 예시와 전남 월배점이 수록 자료에 연결된다", () => {
+  const {personnelComparison:{sections}} = data("regions");
+  assert.deepEqual(sections.map(({id}) => id), ["promotion","transfer","schools"]);
+  const sources = new Map([...data("sources").sources,...transfers.sources].map(source=>[source.id,source]));
+  for (const {rows, references} of sections) {
+    assert.ok(rows.length > 0 && references.length > 0);
+    for (const row of rows) {
+      assert.ok(row.jeonnam.lead && row.jeonnam.body && row.gwangju.lead && row.gwangju.body, row.label);
+    }
+    for (const reference of references) {
+      assert.equal(new URL(sources.get(reference.sourceId).url).protocol,"https:");
+      if (reference.page) assert.match(sources.get(reference.sourceId).url,/pdf|filedownload|downpost/iu);
+    }
+  }
+  const example = sections[2].rows.find(row => row.label === "학교별 조회 예시");
+  const school = area => {
+    const {params} = parseRoute(example[area].link.href);
+    const result = schoolResults(archive,params,transfers.localRules);
+    assert.equal(result.count,1,area);
+    return result.items[0].record;
+  };
+  assert.equal(school("jeonnam").grade,"b");
+  assert.equal(school("gwangju").group,"동-5");
+  const edition = transfers.gradeEditions.find(({id}) => id === "jne-2027");
+  const mokpo = edition.rows.find(row => row.districts.includes("목포"));
+  const points = mokpo.rates.find(rate=>rate.grade === "b").points;
+  const workedExample = sections[1].rows.find(row => row.label === "24개월 경력 예시");
+  assert.ok(workedExample.jeonnam.lead.includes(`${(24 * Number(points)).toFixed(1)}점`));
+  assert.ok(workedExample.jeonnam.body.includes(`월 ${points}점`));
 });
 
 test("전남 현행·예정 급지표와 원문 표의 목포 개정값을 구분한다", () => {
