@@ -310,18 +310,28 @@ fieldset { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
 .transfer-point-table thead { background: var(--accent-soft); }
 .transfer-point-table tbody tr:nth-child(even) { background: var(--surface); }
 .transfer-source-text { display: inline-flex; align-items: center; min-height: 2rem; }
+.transfer-calculator-heading { display: grid; gap: .35rem; }
 .transfer-calculator-layout { align-items: start; }
 .transfer-calculator-form { gap: .85rem; }
-.transfer-calculator-form select, .transfer-calculator-form input[type="number"] { font-size: 1rem; }
+.transfer-calculator-form select, .transfer-calculator-form .form-field input { font-size: 1rem; min-inline-size: 0; }
 .transfer-calculator-form legend { color: var(--deep); font-weight: 800; margin-bottom: .4rem; }
-.transfer-calculator-form button { justify-self: start; }
+.transfer-calculator-form > button { justify-self: start; }
+.transfer-school-fields { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: .32rem .55rem; }
+.transfer-school-fields > p { grid-column: 1 / -1; }
+.transfer-period-modes { display: flex; flex-wrap: wrap; column-gap: .85rem; margin-bottom: .35rem; }
+.transfer-period-modes label { display: inline-flex; align-items: center; gap: .35rem; min-block-size: 2.75rem; cursor: pointer; font-weight: 680; }
+.transfer-period-modes input { margin: 0; accent-color: var(--accent); }
+.transfer-date-fields, .transfer-exclusion { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; align-items: end; }
+.transfer-exclusion { background: var(--surface); border-radius: .55rem; padding: .6rem; }
+.transfer-exclusion button { grid-column: 1 / -1; justify-self: start; }
+[data-exclusion-list]:empty { display: none; }
 .transfer-duration { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; margin-bottom: .45rem; }
 .transfer-duration input { padding-inline: .5rem; }
-.transfer-history-choice { gap: .3rem; }
+.transfer-history-choice { gap: .3rem; margin-top: .58rem; }
 .transfer-score-lead { gap: .45rem; }
 .transfer-calculation-lines { border-block: 1px solid var(--accent-border); padding-block: .6rem; align-items: start; }
 .transfer-calculation-lines small { display: block; font-size: .84rem; }
-.transfer-grade-comparison { background: var(--paper); border-radius: .6rem; padding: .65rem .75rem; }
+.transfer-grade-comparison, .transfer-eligibility { background: var(--paper); border-radius: .6rem; padding: .65rem .75rem; }
 .transfer-calculation-sources .source-links { margin-top: 0; }
 #transfer-calculator-result-title { scroll-margin-top: 4.5rem; }
 .local-school-groups { margin: 0; }
@@ -329,10 +339,13 @@ fieldset { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
 .local-school-groups dt, #transfer-local-provisions h4 { color: var(--deep); font-weight: 750; }
 .local-school-groups dd, #transfer-local-provisions h4 { margin: 0; }
 .school-records, .transfer-datasets { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
-.school-record { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12.5rem, .42fr); gap: .35rem 1rem; }
-.school-record > .stack { gap: .24rem; }
-.school-record h3 { font-size: 1.07rem; color: var(--deep); }
+.school-record { gap: .65rem; }
+.school-record h3 { font-size: 1.15rem; color: var(--deep); }
+.school-scopes { display: grid; gap: .45rem; list-style: none; margin: 0; padding: 0; }
+.school-scope { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12.5rem, .55fr); gap: .32rem 1rem; align-items: center; border-block-start: 1px solid var(--line); padding-top: .42rem; }
+.school-scope > .stack { gap: .18rem; }
 .school-record-reference { align-self: center; border-inline-start: 1px solid var(--line); padding-inline-start: .8rem; }
+.school-record-reference .actions { gap: .1rem .7rem; }
 .school-record-reference a, .transfer-datasets a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 750; }
 .transfer-datasets li + li { border-top: 1px solid var(--line); }
 [data-transfer-item] { border-color: var(--accent-border); }
@@ -445,9 +458,15 @@ body :is(.ysi-primary, .yq-card .yq-close) { background: var(--accent); border-r
   .transfer-grade-form { grid-template-columns: minmax(0, 1.35fr) minmax(0, .82fr) auto; }
   .transfer-school-form .form-field:first-child { grid-column: 1 / -1; }
   .transfer-school-form button { justify-self: start; }
-  .transfer-calculator-form button { justify-self: stretch; }
-  .school-record { grid-template-columns: minmax(0, 1fr); }
-  .school-record-reference { border-inline-start: 0; border-top: 1px solid var(--line); padding: .34rem 0 0; }
+  .transfer-calculator-page { padding-top: .72rem; }
+  .transfer-calculator-page .page-heading { margin-bottom: .32rem; }
+  .transfer-calculator-page .page-heading h1 { font-size: 1.52rem; }
+  .transfer-calculator-page .transfer-tabs { padding-bottom: .35rem; }
+  .transfer-calculator-page > .stack { gap: .5rem; }
+  .transfer-calculator-form { gap: .57rem; }
+  .transfer-calculator-form > button { justify-self: stretch; }
+  .school-scope { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+  .school-record-reference { border-inline-start: 0; padding: 0; }
   .transfer-limit { grid-template-columns: 2.8rem minmax(0, 1fr); }
   .transfer-limit span:last-child { grid-column: 2; }
   .search-field input { min-height: 2.86rem; font-size: 1rem; }

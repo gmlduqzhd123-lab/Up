@@ -30,7 +30,7 @@ node --test tests/model.test.mjs
 
 ## 교원 인사이동 자료 갱신
 
-전보 규정과 시·군별 월배점은 `docs/data/transfers.json`에, 학교별 인사 급지·지정 자료는 `docs/data/transfer-schools.json`에 있습니다. 학교 자료는 학교 검색 화면을 열 때 내려받습니다. 화면에 안내하는 자료 범위와 판본의 시행일은 JSON에서 관리합니다.
+전보 규정과 시·군별 월배점은 `docs/data/transfers.json`에, 학교별 인사 급지·지정 자료는 `docs/data/transfer-schools.json`에 있습니다. 학교 자료는 학교 검색을 열거나 통합검색에 검색어를 넣을 때 내려받습니다. 화면에 안내하는 자료 범위와 판본의 시행일은 JSON에서 관리합니다.
 
 교육지원청 관내 전보는 `localRules`에 날짜·직종별 급지·배점과 공고 근거를 기록합니다. `lookup`을 지정한 직종의 학교는 같은 기준에서 학교 검색에 연결됩니다. 전남 일람표의 급지 변동은 학교 레코드의 `gradeHistory`에 종전 급지와 변동표의 PDF 쪽수를 기록합니다.
 
@@ -39,7 +39,20 @@ node --test tests/model.test.mjs
 1. 새 PDF나 공고를 받으면 교육청·교육지원청의 게시 원문과 대조합니다. 지역, 학교급, 학년도, 게시일, 시행일과 적용 종료일을 기록합니다. 같은 학년도에 추가 개정 공고가 있으면 실제 적용 조항을 비교합니다.
 2. 본문과 별표에서 읽어 낸 값은 PDF 페이지와 인쇄 쪽수를 확인합니다. 스캔이나 병합된 표는 실제 페이지를 렌더링해 급지, 배점, 각주, 분교·폐교 표기를 대조합니다. 공개 링크로 안내할 수 있는 자료는 `sources`에 기관과 원문 위치를 등록합니다.
 3. 시·군 배점 판본은 `gradeEditions`에, 학교별 자료는 `sets`에 판본 ID와 원문 ID를 붙여 기록합니다. 누적 가산점 기준과 날짜·대상은 해당 자료에 반영합니다. 학교별 기록에는 원문 PDF 페이지(1부터 시작)를 기입합니다. 과거 판본과 지정 이력은 보존하고, 효력이 끝난 기준은 `until`에 **다음 기준이 시작되는 날**을 넣습니다. 담당 교육청의 실제 학교별 지정이 확인되면 해당 학년도 데이터로 추가할 수 있습니다.
-4. `node --test tests/model.test.mjs tests/transfer-data.test.mjs`로 링크·판본·검색을 검사합니다. 학교 검색으로 대표 학교와 변경된 급지를 직접 확인하고, ZIP이나 개인 문서, 개인 인사발령 명단 등은 공개 저장소에 커밋하지 않습니다.
+4. 원문에서 옮긴 데이터를 작업 파일에 저장한 뒤, 아래 변경표에서 시행일·급지·월배점·배정 비율을 검수합니다. 변경 전후의 출처와 쪽수를 대조합니다. 시행일 근거가 따로 있으면 `effectiveReference`에 출처 ID·쪽수를, 종료 경계 근거가 있으면 `untilReference`에 출처 ID·쪽수를 기록합니다. 원문에 등록된 공고번호는 출처의 `noticeNo`에 추가합니다.
+5. `node --test tests/model.test.mjs tests/transfer-data.test.mjs`로 링크·판본·검색을 검사합니다. 학교 검색으로 대표 학교와 변경된 급지를 직접 확인하고, ZIP이나 개인 문서, 개인 인사발령 명단 등은 공개 저장소에 커밋하지 않습니다.
+
+작업 파일과 현재 커밋을 대조해 배포 전에 열어볼 HTML을 만듭니다. 배포된 커밋을 따로 지정하려면 `--base origin/main`을 추가합니다.
+
+```sh
+node scripts/preview-transfer-changes.mjs --output ../transfer-review.html
+```
+
+기존 2027학년도 판본을 직전 학년도와 비교하는 명령입니다.
+
+```sh
+node scripts/preview-transfer-changes.mjs --edition jne-school-2027 --edition jne-2027 --output ../transfer-review-2027.html
+```
 
 ## 표지 이미지
 

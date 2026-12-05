@@ -2,14 +2,15 @@ import { displayDate, isDate, makeRoute, makeSearchIndex, parseRoute, practiceMo
 import { glossaryPage, guidePage, home, noticePage, practiceOutput, practicePage, practiceSelection, professionalPage, regionsPage, searchPage, searchTypes, searchVideoContent, sourcesPage, videosPage } from "./views.mjs";
 import { closeVideo, showVideo } from "./video-player.mjs";
 import { transferTabs } from "./transfer-model.mjs";
-import { mountTransferCalculator, transferPage } from "./transfer-views.mjs";
+import { mountTransferCalculator } from "./transfer-calculator.mjs";
+import { integratedSchoolSearch, transferPage } from "./transfer-views.mjs";
 
 const main = document.querySelector("#main-content");
 const sitebar = document.querySelector(".sitebar");
 const menuToggle = document.querySelector(".menu-toggle");
 const utilities = document.querySelector(".header-utilities");
 const videoDialog = document.querySelector("#video-player");
-const resultSelector = ".video-card [data-play-video], .result-item > a";
+const resultSelector = ".video-card [data-play-video], .result-item > a, .school-record a";
 const homeTitle = "초등승진 대백과";
 const koreanToday = todayInKorea();
 let catalog;
@@ -23,6 +24,7 @@ let pendingFocus = "";
 let loading = false;
 let renderedHash;
 let videoEntryClosing = false;
+const calculatorDrafts = new Map();
 
 async function readJson(name) {
   const response = await fetch(new URL(`../data/${name}.json`, import.meta.url));
@@ -70,10 +72,21 @@ async function loadSchools() {
     schoolArchive = undefined;
     schoolStatus = "error";
   }
-  const { segments } = parseRoute(window.location.hash);
+  const { segments, params } = parseRoute(window.location.hash);
   if (segments.length === 2 && segments[0] === "transfers" && segments[1] === "schools") {
     const wasFocused = main.contains(document.activeElement);
     render({ focus:wasFocused });
+  } else if (segments.length === 1 && segments[0] === "search") {
+    const count = document.getElementById("search-school-count");
+    const panel = document.getElementById("search-school-results");
+    if (!count) return;
+    const school = integratedSchoolSearch(catalog, schoolArchive, schoolStatus, params, koreanToday);
+    count.textContent = school.count;
+    if (panel) {
+      panel.innerHTML = school.panel;
+      panel.hidden = !school.panel;
+      if (school.panel) restoreResultPosition();
+    }
   }
 }
 
@@ -128,7 +141,8 @@ function contentFor(segments, params) {
       if (!id || region) return regionsPage(catalog, region, isDate(date) ? date : "", koreanToday, params.get("rule"));
       break;
     }
-    case "search": if (!id) return searchPage(searchIndex, videoCatalog, videoStatus, params); break;
+    case "search": if (!id) return searchPage(searchIndex, videoCatalog, videoStatus, params,
+      integratedSchoolSearch(catalog, schoolArchive, schoolStatus, params, koreanToday)); break;
     case "glossary": {
       const term = id ? catalog.glossary.find(item => item.id === id) : null;
       if (!id || term) return glossaryPage(catalog, term);
@@ -156,7 +170,7 @@ function contentFor(segments, params) {
 }
 
 function resultCard(control) {
-  return control.closest(".video-card, .result-item");
+  return control.closest(".video-card, .result-item, .school-record");
 }
 
 function resultKey(control) {
@@ -214,14 +228,21 @@ function render({ focus = false, focusId = "" } = {}) {
   const { segments, params } = parseRoute(window.location.hash);
   const needsVideos = segments[0] === "videos" || (segments[0] === "search" && params.get("q")?.trim());
   if (segments.length === 1 && needsVideos && videoStatus === "idle") loadVideos();
-  if (segments.length === 2 && segments[0] === "transfers" && segments[1] === "schools" && schoolStatus === "idle") loadSchools();
+  const needsSchools = (segments[0] === "transfers" && segments[1] === "schools") ||
+    (segments[0] === "search" && params.get("q")?.trim());
+  if (segments.length <= 2 && needsSchools && schoolStatus === "idle") loadSchools();
   const section = segments[0] === "glossary" ? "guide" : segments[0];
   for (const link of document.querySelectorAll("[data-nav]")) {
     if (link.dataset.nav === section) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
   main.innerHTML = contentFor(segments, params);
-  if (section === "transfers" && segments[1] === "calculator") mountTransferCalculator(main, catalog);
+  const calculatorRoute = renderedHash;
+  if (section === "transfers" && segments[1] === "calculator") {
+    const restored = mountTransferCalculator(main, catalog, koreanToday, calculatorDrafts.get(calculatorRoute),
+      draft => calculatorDrafts.set(calculatorRoute, draft));
+    if (restored && focus) focusId ||= "transfer-calculator-result-title";
+  }
   const title = main.querySelector("[data-page-title]");
   document.title = segments.length && title ? `${title.textContent.trim()} | ${homeTitle}` : homeTitle;
 
@@ -248,7 +269,9 @@ function render({ focus = false, focusId = "" } = {}) {
     if (!focusId) window.scrollTo(0, 0);
     const target = document.getElementById(focusId) ?? title ?? main;
     target.focus();
-    if (["video-results-title","transfer-rates-title","transfer-school-title"].includes(target.id)) target.scrollIntoView({ block:"start" });
+    if (["video-results-title","transfer-rates-title","transfer-school-title","integrated-school-title","transfer-calculator-result-title"].includes(target.id)) {
+      target.scrollIntoView({block:"start"});
+    }
   }
   restoreVideoEntry();
 }
@@ -267,7 +290,8 @@ function submitSearch(form, focusId = "") {
   const values = new FormData(form);
   const q = String(values.get("q") ?? "").trim().slice(0, 80);
   const type = values.get("type");
-  const view = values.get("view") === "videos" && q ? "videos" : "";
+  const submittedView = values.get("view");
+  const view = q && ["videos", "schools"].includes(submittedView) ? submittedView : "";
   navigate(makeRoute("search", { q, type: Object.hasOwn(searchTypes, type) && type !== "all" ? type : "", view }), focusId);
 }
 

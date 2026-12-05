@@ -1,32 +1,8 @@
-import { dayBefore, displayDate, ruleState } from "./model.mjs";
-import {
-  calculateTransferScore, gradeLabels, gradeSelection, schoolResults, transferCalculatorJobs,
-  transferCalculatorSchools, transferKinds, transferTabs,
-} from "./transfer-model.mjs";
-import { e, heading, route, ruleBadge } from "./views.mjs";
-
-const transferRoute = (tab, params) => route(tab === "grades" ? "transfers" : `transfers/${tab}`, params);
-const calculatorRoute = (id, params) => transferRoute("calculator", {local:id, ...params});
-
-function referenceLink(catalog, {sourceId, page, label}) {
-  const source = catalog.sourceById.get(sourceId);
-  if (!source.url) return `<span class="compact transfer-source-text">${e(label ?? source.title)}</span>`;
-  const url = new URL(source.url);
-  if (page) url.hash = `page=${page}`;
-  return `<a href="${e(url.href)}" target="_blank" rel="noopener noreferrer">${e(label ?? source.title)}<span class="sr-only"> (새 탭)</span></a>`;
-}
-
-function references(catalog, list) {
-  return `<div class="source-links" aria-label="공식 근거">${list.map(item => referenceLink(catalog, item)).join("")}</div>`;
-}
-
-function time(date) {
-  return `<time datetime="${e(date)}">${e(displayDate(date))}</time>`;
-}
-
-function options(items, chosen) {
-  return items.map(([value, label]) => `<option value="${e(value)}"${value === chosen ? " selected" : ""}>${e(label)}</option>`).join("");
-}
+import { dayBefore, ruleState } from "./model.mjs";
+import { gradeLabels, gradeSelection, schoolResults, transferCalculatorJobs, transferKinds, transferTabs } from "./transfer-model.mjs";
+import { calculatorPage } from "./transfer-calculator.mjs";
+import { calculatorRoute, options, referenceLink, references, time, transferRoute } from "./transfer-ui.mjs";
+import { e, heading, route, ruleBadge, searchTypes } from "./views.mjs";
 
 function gradePage(catalog, params, today) {
   const { editions, edition, districts, district } = gradeSelection(catalog.transfers.gradeEditions, params, today);
@@ -166,6 +142,92 @@ function schoolBadge(set, record, today) {
   return record.grade ? `<span class="status outline">일람표 ${e(record.grade)}급지</span>` : "";
 }
 
+function schoolScope(catalog, set, record, today) {
+  const title = set.kind === "local" ? `${record.district} 관내 · ${set.year}학년도`
+    : set.kind === "grade" ? `${record.province} 시·군 · ${set.year}학년도` : set.label;
+  return `<li class="school-scope">
+    <div class="stack">
+      <div class="rule-tags"><strong>${e(title)}</strong>
+        ${schoolBadge(set, record, today)}${record.status ? `<span class="status outline">${e(record.status)}</span>` : ""}</div>
+      ${set.kind === "local" && !record.status ? `<p class="compact">${e(record.qualifier)} 기준 · 지역점 월 <strong>${e(record.points)}점</strong> · 현임교 상한 ${e(record.limit)}년</p>` : ""}
+      ${record.place ? `<p class="compact">${e(record.place)}</p>` : ""}
+      ${record.statusNote ? `<p class="compact">${e(record.statusNote)} ${referenceLink(catalog,{
+        sourceId:set.historySourceId ?? set.sourceId, page:record.statusPage, label:`일람표 PDF ${record.statusPage}쪽`,
+      })}</p>` : ""}
+      ${record.gradeHistory ? `<details class="transfer-details">
+        <summary>${e(set.year)}학년도 급지 변동</summary>
+        <p class="compact">${record.gradeHistory.before ? `${e(record.gradeHistory.before)}급지 → ${e(record.grade)}급지` : `신설 · ${e(record.grade)}급지`}</p>
+        ${referenceLink(catalog,{sourceId:set.sourceId,page:record.gradeHistory.page,label:`변동 일람 PDF ${record.gradeHistory.page}쪽`})}
+      </details>` : ""}
+      ${record.gradeDate ? `<p class="compact">일람표 급지 적용일 ${e(record.gradeDate)}</p>` : ""}
+      ${record.events?.length ? `<details class="transfer-details"><summary>지정 이력</summary><ul class="transfer-list">
+        ${[record.designated ? `최초 지정 ${record.designated}` : "", ...record.events].filter(Boolean).map(event => `<li>${e(event)}</li>`).join("")}
+      </ul></details>` : ""}
+    </div>
+    <div class="school-record-reference">
+      ${set.kind === "local" ? `<div class="actions">
+        <a href="${transferRoute("moves",{local:set.id,role:record.role === "kindergarten" ? "kindergarten" : ""})}">관내 전보 기준 보기</a>
+        ${set.calculator && !record.status ? `<a href="${calculatorRoute(set.id,{job:record.role,school:record.schoolId})}">이 학교 전보 점수 계산</a>` : ""}
+        </div><p class="compact">공고문 PDF ${e(record.page)}쪽(인쇄 ${e(record.printedPage)}쪽)</p>`
+      : referenceLink(catalog,{sourceId:set.sourceId,page:record.page,label:`원문 PDF ${record.page}쪽`})}
+    </div>
+  </li>`;
+}
+
+function schoolCards(catalog, groups, today) {
+  return `<ul class="school-records">
+    ${groups.map(group => {
+      const {record} = group[0];
+      return `<li class="panel school-record stack">
+        <div>
+          <h3>${e(record.name)}</h3>
+          <p class="compact">${e([record.province,record.district].filter(Boolean).join(" · "))}</p>
+        </div>
+        <ul class="school-scopes" aria-label="적용 기준과 판본">
+          ${group.map(item => schoolScope(catalog, item.set, item.record, today)).join("")}
+        </ul>
+      </li>`;
+    }).join("")}
+  </ul>`;
+}
+
+function schoolPagination({page, pages}, href, focusId) {
+  return pages > 1 ? `<nav class="video-pages" aria-label="학교 검색 결과 페이지">
+    ${page > 1 ? `<a class="button" data-route-focus="${focusId}" href="${href(page - 1)}">이전</a>` : '<span></span>'}
+    <span class="compact">${page} / ${pages} 페이지</span>
+    ${page < pages ? `<a class="button" data-route-focus="${focusId}" href="${href(page + 1)}">다음</a>` : '<span></span>'}
+  </nav>` : "";
+}
+
+export function integratedSchoolSearch(catalog, archive, status, params, today) {
+  const q = (params.get("q") ?? "").slice(0,80).trim();
+  const schoolView = params.get("view") === "schools";
+  if (!q) return {count:0, panel:""};
+  const heading = '<h2 class="section-heading" id="integrated-school-title" tabindex="-1">학교 검색 결과</h2>';
+  if (status === "error") return {
+    count:"확인 불가",
+    panel:schoolView ? `${heading}<div class="panel stack"><p role="status">학교 자료를 불러오지 못했습니다.</p>
+      <div><button type="button" class="button" data-action="retry-schools">학교 자료 다시 불러오기</button></div></div>` : "",
+  };
+  if (!archive) return {count:"…", panel:schoolView ? `${heading}<p class="panel" role="status">학교 자료를 불러오는 중입니다.</p>` : ""};
+  const result = schoolResults(archive,new URLSearchParams({q,page:schoolView ? params.get("page") ?? "" : ""}),catalog.transfers.localRules);
+  const type = params.get("type");
+  if (!schoolView && (!result.count || params.get("view") === "videos" || (type !== "all" && Object.hasOwn(searchTypes,type)))) {
+    return {count:result.count, panel:""};
+  }
+  const indexHref = transferRoute("schools",{q});
+  const fullHref = page => route("search",{q,view:"schools",page:page > 1 ? page : ""});
+  return {
+    count:result.count,
+    panel:`<div class="split-heading">${heading}
+      <a class="button" href="${schoolView ? indexHref : fullHref(1)}">${schoolView ? "학년도·지역 필터로 검색" : "학교 검색 결과 모두 보기"}</a>
+    </div>
+    ${result.count ? schoolCards(catalog,schoolView ? result.groups : result.groups.slice(0,2),today)
+      : '<p class="panel">일치하는 학교가 없습니다. 학교명 일부로 다시 검색해 보세요.</p>'}
+    ${schoolView ? schoolPagination(result,fullHref,"integrated-school-title") : ""}`,
+  };
+}
+
 function schoolsPage(catalog, archive, status, params, today) {
   if (status === "error") return `<section class="panel stack" aria-labelledby="transfer-school-title">
     <h2 class="section-heading" id="transfer-school-title" tabindex="-1">학교별 자료를 불러오지 못했습니다</h2>
@@ -174,7 +236,7 @@ function schoolsPage(catalog, archive, status, params, today) {
   </section>`;
   if (!archive) return '<p class="panel" role="status">학교별 자료를 불러오는 중입니다.</p>';
   const result = schoolResults(archive, params, catalog.transfers.localRules);
-  const { q, setId, kind, provinces, province, allSets, hasFilter, items, count, page, pages } = result;
+  const { q, setId, kind, provinces, province, allSets, hasFilter, groups, count } = result;
   const pagination = number => transferRoute("schools", {q, set:setId, kind, province, page:number > 1 ? number : ""});
   const activeSets = allSets.filter(set => (!setId || set.id === setId) && (!kind || set.kind === kind));
   return `<section class="stack" aria-labelledby="transfer-school-title">
@@ -197,40 +259,8 @@ function schoolsPage(catalog, archive, status, params, today) {
     ${hasFilter ? "" : `<p class="note">학교명을 입력하거나 아래 자료에서 학교 목록을 열어 보세요.</p>`}
     ${hasFilter && !count ? `<div class="panel empty stack"><p>선택 조건에 맞는 학교가 없습니다. 학교명 일부로 검색하거나 자료 판본을 바꿔 보세요.</p>
       ${setId || kind || province ? `<div><a class="button" href="${transferRoute("schools",{q})}">필터 초기화</a></div>` : ""}</div>` : ""}
-    ${items.length ? `<ul class="school-records">
-      ${items.map(({set, record}) => `<li class="panel school-record">
-        <div class="stack">
-          <div class="rule-tags">${schoolBadge(set, record, today)}${record.status ? `<span class="status outline">${e(record.status)}</span>` : ""}</div>
-          <h3>${e(record.name)}</h3>
-          <p class="compact">${e([record.province, record.district, record.qualifier, record.place].filter(Boolean).join(" · "))}</p>
-          ${set.kind === "local" && !record.status ? `<p class="compact">관내 지역점 월 <strong>${e(record.points)}점</strong> · 현임교 근속상한 ${e(record.limit)}년</p>` : ""}
-          ${record.statusNote ? `<p class="compact">${e(record.statusNote)} ${referenceLink(catalog,{
-            sourceId:set.historySourceId ?? set.sourceId, page:record.statusPage, label:`일람표 PDF ${record.statusPage}쪽`,
-          })}</p>` : ""}
-          ${record.gradeHistory ? `<details class="transfer-details">
-            <summary>${e(set.year)}학년도 급지 변동</summary>
-            <p class="compact">${record.gradeHistory.before ? `${e(record.gradeHistory.before)}급지 → ${e(record.grade)}급지` : `신설 · ${e(record.grade)}급지`}</p>
-            ${referenceLink(catalog,{sourceId:set.sourceId,page:record.gradeHistory.page,label:`변동 일람 PDF ${record.gradeHistory.page}쪽`})}
-          </details>` : ""}
-          ${record.gradeDate ? `<p class="compact">일람표 급지 적용일 ${e(record.gradeDate)}</p>` : ""}
-          ${record.events?.length ? `<details class="transfer-details"><summary>지정 이력</summary><ul class="transfer-list">
-            ${[record.designated ? `최초 지정 ${record.designated}` : "", ...record.events].filter(Boolean).map(event => `<li>${e(event)}</li>`).join("")}
-          </ul></details>` : ""}
-        </div>
-        <div class="school-record-reference">
-          <p class="compact">${e(set.label)}</p>
-          ${set.kind === "local" ? `<a href="${transferRoute("moves",{local:set.id, role:record.role === "kindergarten" ? "kindergarten" : ""})}">관내 전보 기준 보기</a>
-            ${set.calculator && !record.status ? `<a href="${calculatorRoute(set.id,{job:record.role, school:record.schoolId})}">이 학교 전보 점수 계산</a>` : ""}
-            <p class="compact">공고문 PDF ${e(record.page)}쪽(인쇄 ${e(record.printedPage)}쪽)</p>` :
-            referenceLink(catalog,{sourceId:set.sourceId,page:record.page,label:`원문 PDF ${record.page}쪽`})}
-        </div>
-      </li>`).join("")}
-    </ul>` : ""}
-    ${pages > 1 ? `<nav class="video-pages" aria-label="학교 검색 결과 페이지">
-      ${page > 1 ? `<a class="button" data-route-focus="transfer-school-title" href="${pagination(page - 1)}">이전</a>` : '<span></span>'}
-      <span class="compact">${page} / ${pages} 페이지</span>
-      ${page < pages ? `<a class="button" data-route-focus="transfer-school-title" href="${pagination(page + 1)}">다음</a>` : '<span></span>'}
-    </nav>` : ""}
+    ${groups.length ? schoolCards(catalog,groups,today) : ""}
+    ${schoolPagination(result,pagination,"transfer-school-title")}
     <div class="panel stack">
       <h3>학교별 자료와 수록 범위</h3>
       <ul class="transfer-datasets">
@@ -238,167 +268,6 @@ function schoolsPage(catalog, archive, status, params, today) {
       </ul>
     </div>
   </section>`;
-}
-
-const scoreFormatter = new Intl.NumberFormat("ko-KR", {maximumFractionDigits:3});
-const formatScore = value => scoreFormatter.format(value);
-
-function calculatorSchoolOptions(schools, selected = "") {
-  return options([["","근무 학교 선택"], ...schools.map(school => [school.id,school.label])], selected);
-}
-
-function calculatorPage(catalog, params, today) {
-  const rules = catalog.transfers.localRules.filter(rule => rule.calculator);
-  const rule = rules.find(item => item.id === params.get("local")) ?? rules[0];
-  if (!rule) return '<p class="panel">계산할 수 있는 관내 전보 기준이 없습니다.</p>';
-  const job = transferCalculatorJobs.find(item => item.id === params.get("job")) ?? transferCalculatorJobs[0];
-  const schools = transferCalculatorSchools(rule, job.id);
-  const selected = schools.find(school => school.id === params.get("school"));
-  const dayLimit = rule.calculator.roundingDays;
-  const source = catalog.sourceById.get(rule.sourceId);
-  return `<section class="stack" aria-labelledby="transfer-calculator-title">
-    <div class="transfer-summary">
-      <div class="stack">
-        <h2 class="section-heading" id="transfer-calculator-title" tabindex="-1">${e(rule.district)} 관내 전보 점수 계산기</h2>
-        <div class="rule-tags">${ruleBadge(ruleState(rule,today))}<p class="compact">${e(rule.year)}학년도 · ${time(rule.from)} 시행</p></div>
-      </div>
-      <a class="button" href="${transferRoute("moves",{local:rule.id})}">관내 전보 기준 보기</a>
-    </div>
-    <div class="two-column transfer-calculator-layout">
-      <form class="panel stack transfer-calculator-form" data-transfer-calculator="${e(rule.id)}" aria-label="여수 관내 전보 점수 입력">
-        <div class="form-field"><label for="transfer-calculator-job">직종</label>
-          <select id="transfer-calculator-job" name="job" required>
-            ${options(transferCalculatorJobs.map(item => [item.id,item.label]), job.id)}
-          </select>
-        </div>
-        <div class="form-field"><label for="transfer-calculator-school">근무 학교</label>
-          <select id="transfer-calculator-school" name="school" required>
-            ${calculatorSchoolOptions(schools, selected?.id)}
-          </select>
-        </div>
-        <fieldset aria-describedby="transfer-calculator-period-help">
-          <legend>인정 근무기간</legend>
-          <div class="transfer-duration">
-            <div class="form-field"><label for="transfer-calculator-years">년</label>
-              <input id="transfer-calculator-years" name="years" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></div>
-            <div class="form-field"><label for="transfer-calculator-months">개월</label>
-              <input id="transfer-calculator-months" name="months" type="number" inputmode="numeric" min="0" max="11" step="1" placeholder="0"></div>
-            <div class="form-field"><label for="transfer-calculator-days">남은 일</label>
-              <input id="transfer-calculator-days" name="days" type="number" inputmode="numeric" min="0" max="30" step="1" placeholder="0"></div>
-          </div>
-          <p class="compact" id="transfer-calculator-period-help">휴직 등 인정 제외 기간을 빼고 입력하세요. 남은 날이 ${e(dayLimit)}일 이상이면 1개월을 더합니다.</p>
-        </fieldset>
-        <div class="stack transfer-history-choice" data-calculator-history${selected?.previousGrade ? "" : " hidden"}>
-          <label class="check-row"><input type="checkbox" name="previous" aria-describedby="transfer-calculator-history-help"${selected?.previousGrade ? "" : " disabled"}>
-            <span>급지 개정 전후에 모두 근무했어요</span></label>
-          <p class="compact" id="transfer-calculator-history-help">${time(rule.from)} 전후 같은 학교에서 계속 근무했다면 선택하세요.</p>
-        </div>
-        <button class="button primary" type="submit">전보 점수 계산</button>
-      </form>
-      <section class="panel stack score-card transfer-calculator-result" aria-labelledby="transfer-calculator-result-title">
-        <h3 id="transfer-calculator-result-title" tabindex="-1">예상 기본점수</h3>
-        <div class="stack" data-calculator-output><p>근무 학교와 기간을 입력하면 적용 급지와 산식이 표시됩니다.</p></div>
-        <p class="compact">예상 기본점수는 경력점과 지역점의 합계입니다. 실적 등 가산점은 제13조 제6항을 확인해 별도로 더합니다.</p>
-      </section>
-    </div>
-    <details class="panel transfer-details">
-      <summary>입력 전 확인할 근무기간과 예외</summary>
-      <div class="stack">
-        <ul class="transfer-list">
-          <li>초빙·파견·휴직·타 시·도 교환·늘봄전담실장 근무가 6개월 이상이면 제외 기간을 빼고 전후 기간을 합산합니다. 영양교사의 파견기간은 합산합니다.</li>
-          <li>급지 개정 전후 비교는 2027학년도 배점표를 적용합니다. 분교장과 본교를 오가거나 정원 조정으로 학교가 바뀐 경우에는 근속 합산 기준을 확인하세요.</li>
-          <li>수석교사·기초학력전담교사는 별도 전보 계획을 따릅니다. 순회학급 및 일부 교육센터 근무는 가산점이나 지역점 특례를 확인하세요.</li>
-        </ul>
-        <p class="compact">${e(source.title)} · 공고 ${e(source.noticeNo)} · 제10조, 제11조, 제13조, 제23조</p>
-      </div>
-    </details>
-  </section>`;
-}
-
-function calculatorResult(catalog, rule, result) {
-  const { school, job, profile, applied, current, previous, years, months, days, extraMonth, recognizedMonths } = result;
-  const duration = [years && `${years}년`, months && `${months}개월`, days && `${days}일`].filter(Boolean).join(" ");
-  const reference = item => ({
-    sourceId:rule.sourceId, page:item.page, label:`${item.label} · PDF ${item.page}쪽(인쇄 ${item.printedPage}쪽)`,
-  });
-  const sourceItems = [
-    reference(school.reference),
-    reference({...rule.calculator.durationReference, label:"제11조 제2항·제13조 제1–2항"}),
-    reference({...rule.pointReference, label:profile.pointLabel}),
-  ];
-  if (previous) sourceItems.push(reference(school.previousReference),
-    reference({...rule.calculator.historyReference, label:"제10조 제2항"}));
-  return `<div class="stack transfer-score-lead">
-    <div class="rule-tags"><span class="status outline" data-calculator-grade>적용 ${e(applied.grade)}급지</span>
-      <p class="compact">${e(school.label)} · ${e(job.label)}</p></div>
-    <p class="score-big" data-calculator-score>${formatScore(applied.total)}<span>점</span></p>
-  </div>
-  <dl class="score-detail transfer-calculation-lines">
-    <dt>경력점 <small>월 ${e(applied.careerRate)}점 × ${applied.appliedMonths}개월</small></dt>
-    <dd data-calculator-career>${formatScore(applied.career)}점</dd>
-    <dt>지역점 <small>월 ${e(applied.regionalRate)}점 × ${applied.appliedMonths}개월</small></dt>
-    <dd data-calculator-regional>${formatScore(applied.regional)}점</dd>
-  </dl>
-  <p class="compact">${e(duration)} → ${formatScore(recognizedMonths)}개월 인정${days ? ` (남은 ${days}일 ${extraMonth ? "1개월 환산" : "미산입"})` : ""}${recognizedMonths > applied.maxMonths ? ` · ${applied.maxMonths}개월 상한 적용` : ""}</p>
-  <p class="compact">경력점 상한 ${e(rule.calculator.careerLimit)}점 · 지역점 상한 ${e(profile.regionalLimit)}점</p>
-  ${previous ? `<div class="transfer-grade-comparison">
-    <p><strong>개정 전후 급지 비교</strong></p>
-    <p class="compact">개정 전 ${e(previous.grade)}급지 ${formatScore(previous.total)}점 · 개정 후 ${e(current.grade)}급지 ${formatScore(current.total)}점</p>
-    <p class="compact">${previous.total === current.total ? "점수가 같아 개정 후 급지로 표시합니다." : "제10조 제2항에 따라 이 계산에서 점수가 높은 급지를 적용했습니다."}</p>
-  </div>` : ""}
-  <details class="transfer-details transfer-calculation-sources">
-    <summary>계산 근거 조항과 쪽수</summary>
-    ${references(catalog, sourceItems)}
-  </details>`;
-}
-
-export function mountTransferCalculator(scope, catalog) {
-  const form = scope.querySelector("[data-transfer-calculator]");
-  if (!form) return;
-  const rule = catalog.transfers.localRules.find(item => item.id === form.dataset.transferCalculator);
-  const { job, school, years, months, days, previous } = form.elements;
-  const historyChoice = form.querySelector("[data-calculator-history]");
-  const output = scope.querySelector("[data-calculator-output]");
-  const title = scope.querySelector("#transfer-calculator-result-title");
-  let schools = transferCalculatorSchools(rule, job.value);
-  let hasResult = false;
-
-  form.addEventListener("change", event => {
-    if (event.target === job) {
-      const selected = school.value;
-      schools = transferCalculatorSchools(rule, job.value);
-      school.innerHTML = calculatorSchoolOptions(schools, selected);
-    }
-    if (event.target === job || event.target === school) {
-      const hasHistory = Boolean(schools.find(item => item.id === school.value)?.previousGrade);
-      historyChoice.hidden = !hasHistory;
-      previous.disabled = !hasHistory;
-      previous.checked = false;
-    }
-  });
-  form.addEventListener("input", () => {
-    years.setCustomValidity("");
-    if (hasResult) {
-      output.innerHTML = "<p>입력이 바뀌었습니다. 전보 점수를 다시 계산해 주세요.</p>";
-      hasResult = false;
-    }
-  });
-  form.addEventListener("submit", event => {
-    event.preventDefault();
-    const result = calculateTransferScore(rule, {
-      jobId:job.value, schoolId:school.value, years:Number(years.value), months:Number(months.value),
-      days:Number(days.value), includePrevious:!previous.disabled && previous.checked,
-    });
-    if (!result) {
-      years.setCustomValidity("인정 근무기간을 년, 개월 또는 일로 입력하세요.");
-      years.reportValidity();
-      return;
-    }
-    output.innerHTML = calculatorResult(catalog, rule, result);
-    hasResult = true;
-    title.focus({preventScroll:true});
-    title.scrollIntoView({block:"nearest"});
-  });
 }
 
 function localMovesPage(catalog, rule, params, today) {
@@ -506,8 +375,8 @@ export function transferPage(catalog, archive, status, tab, params, today) {
     case "calculator": content = calculatorPage(catalog, params, today); break;
     default: content = gradePage(catalog, params, today);
   }
-  return `<div class="shell subpage transfer-page">
-    ${heading("교원 인사이동", "전보에 쓰는 인사 급지와 승진에 쓰는 농어촌·도서벽지 가산점, 학교별 지정 근거를 찾아보세요.")}
+  return `<div class="shell subpage transfer-page${tab === "calculator" ? " transfer-calculator-page" : ""}">
+    ${heading("교원 인사이동", tab === "calculator" ? "" : "전보에 쓰는 인사 급지와 승진에 쓰는 농어촌·도서벽지 가산점, 학교별 지정 근거를 찾아보세요.")}
     <div class="stack">
       <nav class="chips transfer-tabs" aria-label="교원 인사이동 자료 유형">
         ${Object.entries(transferTabs).map(([key, label]) => `<a class="chip" href="${transferRoute(key)}"${tab === key ? ' aria-current="page"' : ""}>${e(label)}</a>`).join("")}

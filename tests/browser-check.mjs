@@ -103,7 +103,7 @@ async function checkProfile(label, options, touch) {
     });
     assert.match(font.family, /Pretendard Variable/);
     assert.ok(font.loaded);
-    await inFirstScreen(page.getByRole("searchbox", { name:"자료와 영상 검색" }));
+    await inFirstScreen(page.getByRole("searchbox", { name:"자료·학교·영상 검색" }));
     await screenshot(page, `${label}-home`);
     await checkAxe(page, `${label} home`);
     for (const name of ["교감·교장 준비", "내 교육청 기준", "장학사·장학관 전직"]) {
@@ -512,6 +512,8 @@ async function checkTransfer(page, touch, label) {
   const rates = page.getByRole("region", {name:"여수 인사 급지 월배점"});
   await rates.waitFor();
   assert.equal(await rates.locator(".transfer-rate-card").count(), 2);
+  assert.match(await rates.locator(".transfer-rate-card").first().getByRole("heading").innerText(), /여수 동/);
+  assert.match(await rates.locator(".transfer-rate-card").last().getByRole("heading").innerText(), /여수 읍·면/);
   assert.match(await rates.locator(".transfer-rate-card").first().textContent(), /0\.35점/);
   assert.match(await rates.locator(".transfer-rate-card").last().textContent(), /3\.0점/);
   await choose(rates.locator("summary"), touch);
@@ -526,11 +528,13 @@ async function checkTransfer(page, touch, label) {
   await choose(searchForm.getByRole("button", {name:"학교 검색"}), touch);
   const schools = page.locator(".school-record");
   await schools.first().getByRole("heading", {name:"여수한려",exact:true}).waitFor();
-  assert.equal(await schools.count(), 3);
-  assert.match(await schools.first().textContent(), /관내 나c급지.*여수한려.*0\.10점/s);
-  assert.match(await schools.nth(1).textContent(), /b급지.*여수한려.*2027학년도/s);
-  assert.match(await schools.last().textContent(), /여수한려.*2026학년도/s);
-  assert.match(await schools.nth(1).getByRole("link").getAttribute("href"), /#page=4$/);
+  assert.equal(await schools.count(), 1);
+  const scopes = schools.locator(".school-scope");
+  assert.equal(await scopes.count(), 3);
+  assert.match(await scopes.first().textContent(), /여수 관내 · 2027학년도.*관내 나c급지.*0\.10점/s);
+  assert.match(await scopes.nth(1).textContent(), /전남 시·군 · 2027학년도.*b급지/s);
+  assert.match(await scopes.last().textContent(), /전남 시·군 · 2026학년도.*b급지/s);
+  assert.match(await scopes.nth(1).getByRole("link").getAttribute("href"), /#page=4$/);
   await page.reload();
   await schools.first().waitFor();
   assert.equal(await search.inputValue(), "여수한려초등학교");
@@ -589,12 +593,24 @@ async function checkTransfer(page, touch, label) {
   await choose(searchForm.getByRole("button", {name:"학교 검색"}), touch);
   const island = schools.filter({has:page.getByRole("heading", {name:"가거도초등학교",exact:true})});
   await island.waitFor();
-  assert.match(await island.textContent(), /도서 · 가지역.*신안군/s);
+  assert.match(await island.textContent(), /신안군.*도서 · 가지역/s);
   await choose(tabs.getByRole("link", {name:"전보·교류"}), touch);
   await page.getByRole("heading", {name:"종전 전남·광주 관할구역 간 교류·교환"}).waitFor();
   assert.match(await page.getByRole("link", {name:/교류·교환 계획 및 서식/}).getAttribute("href"), /nttSn=5193156/);
   await choose(tabs.getByRole("link", {name:"여수 전보 계산기"}), touch);
   await checkTransferCalculator(page, touch, label);
+  await page.goto(new URL("#/search?q=" + encodeURIComponent("여수한려초"), url).href);
+  const searchModes = page.getByRole("navigation", {name:"검색 결과 유형"});
+  await searchModes.getByRole("link", {name:"학교 1",exact:true}).waitFor();
+  const integrated = page.locator("#search-school-results");
+  await integrated.getByRole("heading", {name:"여수한려",exact:true}).waitFor();
+  assert.equal(await integrated.locator(".school-scope").count(), 3);
+  await choose(searchModes.getByRole("link", {name:"학교 1",exact:true}),touch);
+  await integrated.getByRole("link", {name:"학년도·지역 필터로 검색"}).waitFor();
+  await checkAxe(page, `${label} integrated school search`);
+  await choose(integrated.getByRole("link", {name:"학년도·지역 필터로 검색"}),touch);
+  await search.waitFor();
+  assert.equal(await search.inputValue(),"여수한려초");
   await choose(page.getByRole("link", {name:"출처 및 적용 기준"}), touch);
   await page.getByRole("heading", {name:"공통 법령·훈령",exact:true}).waitFor();
   assert.ok(await page.locator(".source-list-row").count() >= 73);
@@ -614,18 +630,25 @@ async function checkTransferCalculator(page, touch, label) {
   const school = form.getByLabel("근무 학교", {exact:true});
   const years = form.getByLabel("년", {exact:true});
   const days = form.getByLabel("남은 일", {exact:true});
+  const filter = form.getByRole("searchbox", {name:"학교명 검색"});
   const submit = form.getByRole("button", {name:"전보 점수 계산",exact:true});
   const grade = page.locator("[data-calculator-grade]");
   const score = page.locator("[data-calculator-score]");
   const previous = form.getByRole("checkbox", {name:"급지 개정 전후에 모두 근무했어요"});
   await school.waitFor();
   assert.equal(await school.inputValue(), "");
+  await filter.fill("없는학교");
+  await form.getByText("일치하는 학교가 없습니다.", {exact:true}).waitFor();
+  await filter.fill("한려");
+  assert.equal(await school.locator("option").count(),2);
   await school.selectOption("여수한려");
   await choose(submit, touch);
   assert.equal(await years.evaluate(input => input.validity.customError), true);
   await years.fill("2");
   await choose(submit, touch);
   await score.waitFor();
+  await filter.fill("");
+  await choose(submit,touch);
   assert.equal(await grade.textContent(), "적용 나c급지");
   assert.equal(await score.textContent(), "11.4점");
   assert.equal(await page.locator("[data-calculator-career]").textContent(), "9점");
@@ -635,6 +658,8 @@ async function checkTransferCalculator(page, touch, label) {
   await page.getByText(/제10조 <표 1> · PDF 9쪽/).waitFor();
   await page.getByText(/제11조 제2항.*PDF 12쪽/).waitFor();
   await page.getByText(/제13조 <표 2> · PDF 13쪽/).waitFor();
+  await page.getByText(/제12조 제1항 · PDF 12쪽/).waitFor();
+  await page.getByText("정기전보 기본 요건").waitFor();
   await screenshot(page, `${label}-yeosu-calculator`);
   await checkAxe(page, `${label} Yeosu calculator result`);
 
@@ -645,6 +670,14 @@ async function checkTransferCalculator(page, touch, label) {
   await choose(submit, touch);
   assert.equal(await score.textContent(), "12.375점");
   await page.getByText(/25개월 인정.*15일 1개월 환산/).waitFor();
+  await choose(page.getByRole("link",{name:"관내 전보 기준 보기",exact:true}),touch);
+  await page.getByRole("heading",{name:"2027학년도 여수 관내 전보"}).waitFor();
+  await page.goBack();
+  await score.waitFor();
+  assert.equal(await job.inputValue(),"health");
+  assert.equal(await school.inputValue(),"여수한려");
+  assert.equal(await days.inputValue(),"15");
+  assert.equal(await score.textContent(),"12.375점");
 
   await job.selectOption("counsel");
   await days.fill("");
@@ -661,6 +694,27 @@ async function checkTransferCalculator(page, touch, label) {
   await choose(submit, touch);
   assert.equal(await score.textContent(), "25.2점");
   await page.getByText(/36개월 인정 · 24개월 상한 적용/).waitFor();
+
+  await job.selectOption("elementary");
+  await school.selectOption("여수한려");
+  await choose(form.getByText("날짜로 계산", {exact:true}),touch);
+  await form.getByLabel("근무 시작일").fill("2026-03-14");
+  await form.getByLabel("평정 기준일").fill("2027-02-28");
+  await choose(submit,touch);
+  assert.equal(await score.textContent(),"5.7점");
+  await page.getByText(/11개월 15일 → 12개월 인정/).waitFor();
+  await page.getByText(/입력 기간 기준 365일 미만/).waitFor();
+  await choose(form.getByRole("button",{name:"제외 기간 추가"}),touch);
+  await form.getByLabel("제외 시작일").fill("2026-09-01");
+  await form.getByLabel("제외 마지막 날").fill("2026-09-30");
+  await choose(form.locator("summary").filter({hasText:"확인한 가산점 입력"}),touch);
+  await form.getByLabel("가산점 합계 (점)").fill("0.2");
+  await choose(submit,touch);
+  assert.equal(await score.textContent(),"5.425점");
+  assert.equal(await page.locator("[data-calculator-bonus-score]").textContent(),"+ 0.2점");
+  await page.getByText(/제외 30일 · 인정 322일/).waitFor();
+  await screenshot(page,`${label}-yeosu-dates`);
+  await checkAxe(page,`${label} Yeosu dates and bonus`);
   await pageIs(page, "교원 인사이동");
 }
 

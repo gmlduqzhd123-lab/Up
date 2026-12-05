@@ -3,8 +3,10 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { isDate, ruleState, shorterQuestion } from "../docs/assets/model.mjs";
 import {
-  calculateTransferScore, gradeLabels, gradeSelection, schoolResults, transferCalculatorSchools, transferKinds, transferTabs,
+  calculateTransferPeriod, calculateTransferScore, gradeLabels, gradeSelection, schoolResults,
+  transferCalculatorSchools, transferKinds, transferTabs,
 } from "../docs/assets/transfer-model.mjs";
+import { compareTransferData } from "../scripts/preview-transfer-changes.mjs";
 
 const data = name => JSON.parse(readFileSync(new URL(`../docs/data/${name}.json`, import.meta.url), "utf-8"));
 const transfers = data("transfers");
@@ -141,6 +143,8 @@ test("여수 관내 전보에 직종별 지역점과 병합된 근속상한을 �
   assert.deepEqual(result.items.map(({set,record}) => [set.id,record.grade,record.page]),
     [["yeosu-2027","나c",9],["jne-school-2027","b",4],["jne-school-2026","b",4]]);
   assert.equal(result.items[0].record.points, "0.10");
+  assert.equal(result.count, 1);
+  assert.equal(result.groups[0].length, 3);
   const local = params => schoolResults(archive, new URLSearchParams({set:"yeosu-2027", ...params}), transfers.localRules);
   assert.equal(local({}).count, 58);
   assert.equal(local({q:"송현유치원"}).items[0]?.record.qualifier, "유치원");
@@ -223,4 +227,46 @@ test("학교 후보와 기간을 검증하고 선택 직종에서만 별도 근�
     {jobId:"library", schoolId:"education-office-counselor"}, {years:0}, {years:-1}, {months:12}, {days:31},
     {days:0.5}, {years:Number.MAX_SAFE_INTEGER},
   ]) assert.equal(yeosuScore(overrides), null);
+});
+
+test("날짜로 계산한 환산 전 인정 일수와 개정 전후 근무를 구분한다", () => {
+  const period = values => calculateTransferPeriod({changeOn:"2027-03-01", ...values});
+  const year = period({start:"2026-03-01",end:"2027-02-28"});
+  assert.deepEqual([year.years,year.months,year.days,year.actualDays,year.includePrevious],[1,0,0,365,false]);
+  const changed = period({start:"2027-02-01",end:"2027-03-02",exclusions:[
+    {from:"2027-02-10",to:"2027-02-20"}, {from:"2027-02-15",to:"2027-02-24"},
+  ]});
+  assert.deepEqual([changed.months,changed.days,changed.actualDays,changed.excludedDays,changed.includePrevious],[0,15,15,15,true]);
+  assert.equal(yeosuScore(changed).recognizedMonths, 1);
+  assert.equal(period({start:"2024-02-29",end:"2024-02-29"}).actualDays,1);
+  assert.equal(period({start:"2027-03-02",end:"2027-03-01"}).error.length > 0,true);
+  for (const days of [
+    [{from:"2027-02-28",to:"2027-03-02"}], [{from:"2027-03-01",to:"2027-03-02"}],
+  ]) assert.ok(period({start:"2027-03-01",end:"2027-03-02",exclusions:days}).error);
+  const beforeOnly = period({start:"2027-02-28",end:"2027-03-02",exclusions:[{from:"2027-03-01",to:"2027-03-02"}]});
+  assert.equal(beforeOnly.includePrevious,false);
+});
+
+test("제13조 제6항 가산점을 기본점수와 구분해 상한까지 더한다", () => {
+  const result = yeosuScore({bonus:0.25});
+  assert.deepEqual([result.applied.total,result.bonus,result.total],[11.4,0.25,11.65]);
+  assert.equal(yeosuScore({bonus:0.5}).total,11.9);
+  assert.equal(yeosuScore({bonus:0.501}),null);
+});
+
+test("변경표는 새 판본을 직전 판본과 대조하고 양쪽의 원문을 표시한다", () => {
+  const data = {transfers, archive};
+  assert.deepEqual(compareTransferData(data,data),[]);
+  const [rates, school] = compareTransferData(data,data,["jne-school-2027", "jne-2027"]);
+  const effective = rates.entries.find(row => row.label === "시행일");
+  assert.deepEqual([effective.previous.value,effective.candidate.value,effective.candidate.reference.page],
+    ["2026-03-01","2027-03-01",38]);
+  const sijeon = school.entries.find(row => row.label.includes("시전"));
+  assert.deepEqual([sijeon.previous.value,sijeon.candidate.value,sijeon.candidate.reference.page],["a급지","b급지",5]);
+  const draft = structuredClone(data);
+  draft.transfers.localRules[0].rates["health-nutrition"]["나c"] = "0.13";
+  const [yeosu] = compareTransferData(data,draft);
+  assert.equal(yeosu.entries.length,2);
+  assert.equal(yeosu.entries[0].candidate.source.noticeNo,"제2026-46호");
+  assert.equal(yeosu.entries[0].candidate.reference.page,13);
 });

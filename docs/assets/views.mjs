@@ -20,18 +20,18 @@ export function heading(title, description, parent) {
   return `<header class="page-heading">
     ${parent ? `<nav class="breadcrumb" aria-label="현재 위치"><a href="${e(parent.href)}">${e(parent.label)}</a><span aria-hidden="true">/</span><span>${e(title)}</span></nav>` : ""}
     <h1 tabindex="-1" data-page-title>${e(title)}</h1>
-    <p>${e(description)}</p>
+    ${description ? `<p>${e(description)}</p>` : ""}
   </header>`;
 }
 
 function searchForm({query = "", type = "all", view = ""} = {}) {
   return `<form data-form="search" class="search-page-form" aria-label="승진 통합검색">
-    <label for="search-query"${view ? "" : ' class="sr-only"'}>자료와 영상 검색</label>
+    <label for="search-query"${view ? "" : ' class="sr-only"'}>자료·학교·영상 검색</label>
     <div class="search-form">
       <div class="search-field">
         ${icon("search")}
         <input id="search-query" type="search" name="q" value="${e(query)}" maxlength="80" autocomplete="off" enterkeyhint="search"
-          placeholder="${view ? "교감 되려면, 자격연수, 전남" : "교감 자격연수, 장학사, 전남"}">
+          placeholder="${view === "schools" ? "예: 여수한려초, 가거도초" : "교감 자격연수, 장학사, 여수한려초"}">
       </div>
       <button class="button primary" type="submit">검색</button>
     </div>
@@ -39,7 +39,7 @@ function searchForm({query = "", type = "all", view = ""} = {}) {
       <select id="search-type" name="type" data-search-filter>
         ${Object.entries(searchTypes).map(([key, label]) => `<option value="${key}"${type === key ? " selected" : ""}>${e(label)}</option>`).join("")}
       </select></div>` : ""}
-    ${view === "videos" ? `<input type="hidden" name="view" value="videos"><input type="hidden" name="type" value="${e(type)}">` : ""}
+    ${view === "videos" || view === "schools" ? `<input type="hidden" name="view" value="${view}"><input type="hidden" name="type" value="${e(type)}">` : ""}
   </form>`;
 }
 
@@ -329,11 +329,12 @@ function searchParameters(params) {
   const query = (params.get("q") ?? "").slice(0, 80).trim();
   const requestedType = params.get("type");
   const type = Object.hasOwn(searchTypes, requestedType) ? requestedType : "all";
-  const view = query && params.get("view") === "videos" ? "videos" : "documents";
+  const requestedView = params.get("view");
+  const view = query && ["videos", "schools"].includes(requestedView) ? requestedView : "documents";
   return { query, type, view };
 }
 
-const searchExamples = ["근평", "교감 자격연수", "장학사", "학폭 가산점", "전남 가산점"];
+const searchExamples = ["근평", "교감 자격연수", "장학사", "학폭 가산점", "전남 가산점", "여수한려초"];
 
 function searchSuggestions(query, view = "") {
   const terms = query ? ["교감 승진", "교감 자격연수", "장학사", "연구학교 가산점"] : searchExamples;
@@ -372,26 +373,28 @@ export function searchVideoContent(catalog, status, params) {
   return { count:results?.count ?? (status === "error" ? "확인 불가" : "…"), panel };
 }
 
-export function searchPage(index, catalog, status, params) {
+export function searchPage(index, catalog, status, params, school) {
   const { query, type, view } = searchParameters(params);
   const results = search(index, query, type);
   const shorter = !results.length && shorterQuestion(query);
   const suggested = shorter && search(index, shorter, type).length ? shorter : "";
   const video = query ? searchVideoContent(catalog, status, params) : null;
-  const scopeHref = tab => route("search", { q:query, type:type === "all" ? "" : type, view:tab === "videos" ? tab : "" });
+  const scopeHref = tab => route("search", { q:query, type:type === "all" ? "" : type, view:tab === "documents" ? "" : tab });
+  const schools = `<section class="stack" id="search-school-results" aria-labelledby="integrated-school-title"${school.panel ? "" : " hidden"}>${school.panel}</section>`;
   return `<div class="shell subpage">
-    ${heading("통합검색", "승진 자료와 참조영상을 한 번에 찾을 수 있어요.")}
+    ${heading("통합검색", "승진 자료와 학교별 인사 급지, 참조영상을 찾을 수 있어요.")}
     <div class="stack">
       <div class="panel">${searchForm({query,type,view})}</div>
       ${query ? `<nav class="chips result-views" aria-label="검색 결과 유형">
         <a class="chip" id="search-documents-view" data-route-focus="search-documents-view" href="${scopeHref("documents")}"${view === "documents" ? ' aria-current="page"' : ""}>자료 ${results.length}</a>
+        <a class="chip" id="search-schools-view" data-route-focus="search-schools-view" href="${scopeHref("schools")}"${view === "schools" ? ' aria-current="page"' : ""}>학교 <span id="search-school-count" aria-live="polite">${school.count}</span></a>
         <a class="chip" id="search-videos-view" data-route-focus="search-videos-view" href="${scopeHref("videos")}"${view === "videos" ? ' aria-current="page"' : ""}>영상 <span id="search-video-count" aria-live="polite">${video.count}</span></a>
       </nav>
       ${view === "videos" ? `<section class="stack" aria-labelledby="video-results-title">
         <h2 class="section-heading" id="video-results-title" tabindex="-1">영상 검색 결과</h2>
         ${type !== "all" ? `<div><a class="chip" href="${route("search",{q:query,view,page:params.get("page")})}">자료 필터 해제 · ${e(searchTypes[type])}</a></div>` : ""}
         <div class="stack" id="search-video-results">${video.panel}</div>
-      </section>` : `<section class="stack" aria-labelledby="search-results">
+      </section>` : view === "schools" ? schools : `${schools}<section class="stack" aria-labelledby="search-results">
         <h2 class="section-heading" id="search-results">자료 검색 결과</h2>
         ${results.length ? results.map(item => `<article class="result-item">
           <div class="result-title"><span class="status outline">${e(searchTypes[item.type])}</span>${item.state ? ruleBadge(item.state) : ""}</div>

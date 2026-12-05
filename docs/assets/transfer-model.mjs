@@ -1,4 +1,4 @@
-import { appliesOn, normalizeSearch } from "./model.mjs";
+import { appliesOn, isDate, normalizeSearch } from "./model.mjs";
 
 export const transferTabs = {
   grades:"인사 급지",
@@ -63,6 +63,20 @@ function localSchoolSet(rule) {
   };
 }
 
+function groupSchoolResults(matches) {
+  const groups = new Map();
+  for (const entry of matches) {
+    const {set, record} = entry;
+    const comparable = set.kind === "grade" || set.kind === "local";
+    const id = comparable
+      ? JSON.stringify([record.province, record.district, schoolTerm(record.name)])
+      : groups.size;
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(entry);
+  }
+  return [...groups.values()];
+}
+
 export function schoolResults(archive, params, localRules = []) {
   const q = (params.get("q") ?? "").trim().slice(0, 80);
   const allSets = [...localRules.map(localSchoolSet), ...archive.sets];
@@ -81,11 +95,13 @@ export function schoolResults(archive, params, localRules = []) {
       record.designation, record.grade ? `${record.grade}급지 ${record.grade}지역` : ""].map(value => schoolTerm(value ?? "")).join(" ");
     return terms.every(term => text.includes(term));
   }).map(record => ({ set, record }))) : [];
+  const groups = groupSchoolResults(found);
   const size = 15;
-  const pages = Math.max(1, Math.ceil(found.length / size));
+  const pages = Math.max(1, Math.ceil(groups.length / size));
   const page = Math.min(pages, Math.max(1, Number.parseInt(params.get("page"), 10) || 1));
-  return { q, setId, kind, provinces, province, allSets, hasFilter, count:found.length, page, pages,
-    items:found.slice((page - 1) * size, page * size) };
+  const visibleGroups = groups.slice((page - 1) * size, page * size);
+  return { q, setId, kind, provinces, province, allSets, hasFilter, count:groups.length, page, pages,
+    groups:visibleGroups, items:visibleGroups.flat() };
 }
 
 export const transferCalculatorJobs = [
@@ -138,9 +154,10 @@ function scoreForGrade(rule, profile, grade, recognizedMonths) {
   };
 }
 
-export function calculateTransferScore(rule, {jobId, schoolId, years, months, days, includePrevious = false}) {
+export function calculateTransferScore(rule, {jobId, schoolId, years, months, days, includePrevious = false, bonus = 0}) {
   const school = transferCalculatorSchools(rule, jobId).find(item => item.id === schoolId);
   if (!school || ![years, months, days].every(value => Number.isSafeInteger(value) && value >= 0)) return null;
+  if (!Number.isFinite(bonus) || bonus < 0 || bonus > rule.calculator.bonusLimit) return null;
   const fullMonths = years * 12 + months;
   const extraMonth = days >= rule.calculator.roundingDays ? 1 : 0;
   const recognizedMonths = fullMonths + extraMonth;
@@ -150,9 +167,70 @@ export function calculateTransferScore(rule, {jobId, schoolId, years, months, da
   const previous = includePrevious && school.previousGrade
     ? scoreForGrade(rule, profile, school.previousGrade, recognizedMonths)
     : null;
+  const applied = previous && previous.total > current.total ? previous : current;
   return {
     school, profile, job:transferCalculatorJobs.find(item => item.id === jobId),
     years, months, days, extraMonth, recognizedMonths, current, previous,
-    applied:previous && previous.total > current.total ? previous : current,
+    applied, bonus, total:(milliPoints(applied.total) + milliPoints(bonus)) / 1000,
+  };
+}
+
+const dayMs = 86_400_000;
+const utcDay = date => Date.parse(date + "T00:00:00Z") / dayMs;
+
+function calendarMonths(from, until) {
+  const start = new Date(from * dayMs);
+  const end = new Date(until * dayMs);
+  let months = (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth();
+  function monthBoundary(offset) {
+    const day = start.getUTCDate();
+    const first = new Date(from * dayMs);
+    first.setUTCDate(1);
+    first.setUTCMonth(first.getUTCMonth() + offset);
+    const last = new Date(first);
+    last.setUTCMonth(last.getUTCMonth() + 1, 0);
+    first.setUTCDate(Math.min(day, last.getUTCDate()));
+    return first.getTime() / dayMs;
+  }
+  if (monthBoundary(months) > until) months--;
+  return {months, days:until - monthBoundary(months)};
+}
+
+export function calculateTransferPeriod({start, end, exclusions = [], changeOn}) {
+  if (!isDate(start) || !isDate(end) || start > end) return {error:"기간의 시작일과 평정 기준일을 순서대로 입력하세요."};
+  const first = utcDay(start);
+  const last = utcDay(end) + 1;
+  const removed = [];
+  for (const {from, to} of exclusions) {
+    if (!isDate(from) || !isDate(to) || from > to || from < start || to > end) {
+      return {error:"제외 기간의 시작일과 마지막 날을 근무기간 안에서 순서대로 입력하세요."};
+    }
+    removed.push([utcDay(from), utcDay(to) + 1]);
+  }
+  removed.sort((a, b) => a[0] - b[0]);
+  const intervals = [];
+  let cursor = first;
+  for (const [from, until] of removed) {
+    if (cursor < from) intervals.push([cursor, from]);
+    cursor = Math.max(cursor, until);
+  }
+  if (cursor < last) intervals.push([cursor, last]);
+  if (!intervals.length) return {error:"제외 기간을 반영한 뒤 남은 근무일이 있어야 합니다."};
+
+  let fullMonths = 0;
+  let remainingDays = 0;
+  let actualDays = 0;
+  for (const [from, until] of intervals) {
+    const period = calendarMonths(from, until);
+    fullMonths += period.months;
+    remainingDays += period.days;
+    actualDays += until - from;
+  }
+  fullMonths += Math.floor(remainingDays / 30);
+  const boundary = utcDay(changeOn);
+  return {
+    start, end, actualDays, excludedDays:last - first - actualDays, years:Math.floor(fullMonths / 12),
+    months:fullMonths % 12, days:remainingDays % 30,
+    includePrevious:intervals[0][0] < boundary && intervals.at(-1)[1] > boundary,
   };
 }
