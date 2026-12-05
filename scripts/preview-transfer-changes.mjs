@@ -41,11 +41,11 @@ function collect(transfers, archive) {
     const provinces = [...new Set(set.records.map(row => row.province))].sort().join("·");
     const rows = set.records.map(row => {
       const label = [row.province,row.district,row.name,row.place,row.designation].filter(Boolean).join(" · ");
-      const value = [row.grade && `${row.grade}급지`,row.status,row.gradeDate].filter(Boolean).join(" · ") || "등재";
+      const value = [row.grade && `${row.grade}급지`,row.group,row.status,row.gradeDate].filter(Boolean).join(" · ") || "등재";
       const historyPage = row.gradeHistory?.page;
-      return metric(label,value,proof(set.sourceId,historyPage ?? row.page,historyPage ? "변동 일람" : ""));
+      return metric(label,value,proof(set.sourceId,historyPage ?? row.page,historyPage ? "변동 일람" : set.referenceLabel));
     });
-    add(set,set.kind === "islands" ? "islands" : `${set.kind}/${provinces}`,set.label,
+    add(set,set.kind === "islands" ? "islands" : [set.kind,provinces,set.schoolLevel].filter(Boolean).join("/"),set.label,
       set.effectiveReference ?? edition?.effectiveReference,rows);
   }
 
@@ -89,9 +89,11 @@ function compareEntries(before, after, oldSources, newSources) {
 
 export function compareTransferData(base, draft, editionIds = []) {
   const current = collect(draft.transfers,draft.archive);
+  const baseline = editionIds.length ? draft : base;
   const originals = editionIds.length ? current : collect(base.transfers,base.archive);
-  const oldSources = new Map((editionIds.length ? draft : base).transfers.sources.map(item => [item.id,item]));
-  const newSources = new Map(draft.transfers.sources.map(item => [item.id,item]));
+  const sourceIndex = data => new Map([...(data.sources ?? []), ...data.transfers.sources].map(item => [item.id,item]));
+  const oldSources = sourceIndex(baseline);
+  const newSources = sourceIndex(draft);
   const byId = new Map(originals.map(item => [item.id,item]));
   for (const id of editionIds) {
     if (!current.some(item => item.id === id)) throw new Error(`알 수 없는 판본 ${id}`);
@@ -112,7 +114,7 @@ function citation(entry) {
   if (!entry) return "—";
   const {reference, source} = entry;
   const pieces = [source?.title, source?.noticeNo && `공고 ${source.noticeNo}`, reference?.label,
-    reference?.page ? `PDF ${reference.page}쪽` : "쪽수 검수 필요"].filter(Boolean);
+    reference?.page ? `PDF ${reference.page}쪽` : reference?.label ? "" : "쪽수 검수 필요"].filter(Boolean);
   if (source?.url) {
     const url = new URL(source.url);
     if (reference?.page) url.hash = `page=${reference.page}`;
@@ -149,7 +151,7 @@ ${count ? "" : "<p>급지·월배점·적용 기간에 표시할 변경이 없�
 }
 
 function loadData(getFile) {
-  return {transfers:JSON.parse(getFile("transfers")), archive:JSON.parse(getFile("transfer-schools"))};
+  return {transfers:JSON.parse(getFile("transfers")), archive:JSON.parse(getFile("transfer-schools")), sources:JSON.parse(getFile("sources")).sources};
 }
 
 function reportFromArgs() {

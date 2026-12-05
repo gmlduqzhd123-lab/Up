@@ -12,6 +12,7 @@ export const transferTabs = {
 export const transferKinds = {
   grade:"전보 인사 급지",
   local:"교육지원청 관내 전보 급지",
+  zone:"광주 전보 인사구역",
   rural:"농어촌 지정 이력",
   islands:"도서·벽지·접적",
 };
@@ -150,7 +151,7 @@ export function schoolResults(archive, params, localRules = [], regions = []) {
   const found = q ? scoped.filter(({record}) => {
     if (!terms.length) return false;
     const text = [record.name, ...(record.aliases ?? []), record.province, record.district, record.place,
-      record.designation, record.grade ? `${record.grade}급지 ${record.grade}지역` : ""].map(value => schoolTerm(value ?? "")).join(" ");
+      record.designation, record.group, record.grade ? `${record.grade}급지 ${record.grade}지역` : ""].map(value => schoolTerm(value ?? "")).join(" ");
     return terms.every(term => text.includes(term));
   }) : scoped;
   const groups = groupSchoolResults(found);

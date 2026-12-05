@@ -251,10 +251,91 @@
       "id": "gwangju-2027",
       "title": "2027 광주 초등 교육공무원 인사관리기준",
       "agency": "광주 교원인사클린센터",
-      "locator": "제11조 교원의 승진임용",
-      "url": "https://cleaninsa.gen.go.kr/xboard/board.php?mode=view&number=6137&page=1&tbnum=9",
+      "locator": "제11조 승진임용(PDF 5~6쪽), 제17~19조 전보 · 붙임 PDF",
+      "url": "https://cleaninsa.jge.go.kr/xboard/board.php?mode=view&number=6137&page=1&tbnum=9",
       "publishedOn": "2026-11-20",
-      "reviewedOn": "2026-12-04"
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "gwangju-kindergarten-2027",
+      "title": "2027 광주 유치원 교육공무원 인사관리기준",
+      "agency": "광주 교원인사클린센터",
+      "locator": "제10조 승진임용, 제15~18조 전보 · 붙임 HWP",
+      "url": "https://cleaninsa.jge.go.kr/xboard/board.php?mode=view&number=6147&tbnum=24",
+      "publishedOn": "2026-12-03",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "gwangju-elementary-2027-forms",
+      "title": "2027 광주 초등 인사 업무처리 지침 및 서류 작성 요령",
+      "agency": "광주 교원인사클린센터",
+      "locator": "초등 인사 서류와 승진 평정 · 서부 학급 수 수정본",
+      "url": "https://cleaninsa.jge.go.kr/xboard/board.php?mode=view&number=6145&tbnum=9",
+      "publishedOn": "2026-11-30",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "gwangju-kindergarten-2027-forms",
+      "title": "2027 광주 유치원 인사 업무처리 지침 및 서류 작성 요령",
+      "agency": "광주 교원인사클린센터",
+      "locator": "유치원 인사 서류 및 승진 평정 안내 · 붙임 최종본 PDF",
+      "url": "https://cleaninsa.jge.go.kr/xboard/board.php?mode=view&number=6148&tbnum=24",
+      "publishedOn": "2026-12-03",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "gj-2027-elementary-rural",
+      "title": "광주 초등 농촌지역학교 가산점과 지정 학교",
+      "agency": "광주 교원인사클린센터",
+      "locator": "2027학년도 작성 요령 · 인쇄 90쪽, PDF 94쪽",
+      "url": "https://cleaninsa.jge.go.kr/xboard/board.php?mode=downpost&tbnum=9&sCat=0&page=1&keyset=&searchword=&number=6145&file_num=6304#page=94",
+      "publishedOn": "2026-11-30",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "gj-2027-kindergarten-rural",
+      "title": "광주 유치원 농촌지역학교 가산점과 지정 유치원",
+      "agency": "광주 교원인사클린센터",
+      "locator": "2027학년도 작성 요령 · 인쇄 66쪽, PDF 72쪽",
+      "url": "https://cleaninsa.jge.go.kr/xboard/board.php?mode=downpost&tbnum=24&sCat=0&page=1&keyset=&searchword=&number=6148&file_num=6336#page=72",
+      "publishedOn": "2026-12-03",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-gj27",
+      "title": "2027학년도 광주동·서부 초등 인사관리기준 업무처리지침",
+      "agency": "광주동·서부교육지원청",
+      "locator": "정기전보, 학교군, 전보 서류",
+      "url": "https://seobu.jge.go.kr/board.php?acode=24947&id=100&mode=v",
+      "publishedOn": "2026-09-29",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "move-gj27-kindergarten-practice",
+      "title": "2027 광주동·서부 유치원 인사관리기준 업무처리지침",
+      "agency": "광주동·서부교육지원청",
+      "locator": "정기전보 대상·유치원군과 현임원 경력점",
+      "url": "https://seobu.jge.go.kr/board.php?acode=24968&id=100&mode=v",
+      "publishedOn": "2026-10-07",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "gj-2027-elementary-zones-post",
+      "title": "2027 광주동·서부 초등 인사관리기준 개정 게시글",
+      "agency": "광주동·서부교육지원청",
+      "locator": "붙임 2 제7조 표 1 · 인쇄 3쪽, PDF 5쪽",
+      "url": "https://seobu.jge.go.kr/board.php?acode=24889&id=100&mode=v",
+      "publishedOn": "2026-08-27",
+      "reviewedOn": "2026-12-05"
+    },
+    {
+      "id": "gj-2027-kindergarten-zones-post",
+      "title": "2027 광주동·서부 유치원 인사관리기준 개정 게시글",
+      "agency": "광주동·서부교육지원청",
+      "locator": "첨부 HWPX 제7조 표 1 · 인사구역별 유치원 일람표",
+      "url": "https://seobu.jge.go.kr/board.php?acode=24892&id=100&mode=v",
+      "publishedOn": "2026-08-31",
+      "reviewedOn": "2026-12-05"
     },
     {
       "id": "seoul",

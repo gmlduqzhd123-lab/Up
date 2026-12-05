@@ -43,11 +43,16 @@ test("교원 인사이동 자료의 판본·원문·검색 경로를 연결한�
     const keys = new Set();
     for (const record of set.records) {
       assert.ok(record.name && record.province && record.district, set.id);
-      assert.ok(Number.isInteger(record.page) && record.page > 0, record.name);
-      const key = JSON.stringify([record.district, record.name, record.place, record.grade, record.designation, record.page]);
+      if (set.kind !== "zone" || record.page !== undefined) assert.ok(Number.isInteger(record.page) && record.page > 0, record.name);
+      const key = JSON.stringify([record.district, record.name, record.place, record.grade, record.group, record.designation, record.page]);
       assert.ok(!keys.has(key), `${set.id} ${record.name}`);
       keys.add(key);
       if (set.kind === "grade") assert.ok(Object.hasOwn(gradeLabels, record.grade), record.name);
+      if (set.kind === "zone") {
+        assert.equal(record.province, "광주");
+        assert.match(record.group, record.district === "동부" ? /^동-[1-5]$/u : /^서-[1-6]$/u, record.name);
+        assert.equal(record.grade, undefined, record.name);
+      }
       if (set.kind === "islands") assert.match(record.grade, /^[가나다라]$/u, record.name);
       if (record.gradeHistory) {
         assert.ok(record.gradeHistory.page > record.page, record.name);
@@ -87,6 +92,34 @@ test("교원 인사이동 자료의 판본·원문·검색 경로를 연결한�
   for (const item of transfers.searchEntries) {
     assert.ok(!item.path || Object.hasOwn(transferTabs, item.path));
   }
+  for (const item of transfers.briefs) assert.ok(regions.has(item.region), item.id);
+});
+
+test("광주 11개 인사구역의 학교군·유치원군과 전남 인사 급지를 구분해 검색한다", () => {
+  const elementary = archive.sets.find(set => set.id === "gj-elementary-2027");
+  const kindergarten = archive.sets.find(set => set.id === "gj-kindergarten-2027");
+  assert.equal(elementary.records.length, 157);
+  assert.equal(elementary.records.filter(record => record.designation === "특수학교").length, 4);
+  assert.equal(elementary.records.filter(record => record.status === "휴교").length, 2);
+  assert.equal(kindergarten.records.length, 139);
+  assert.equal(kindergarten.records.filter(record => record.status === "폐원").length, 5);
+  assert.equal(kindergarten.records.filter(record => record.status === "휴원").length, 18);
+  for (const set of [elementary, kindergarten]) {
+    assert.equal(new Set(set.records.map(record => record.group)).size, 11);
+    assert.equal(set.from, "2027-03-01");
+  }
+  const find = params => schoolResults(archive, new URLSearchParams(params));
+  const west = find({q:"서-2",kind:"zone",province:"광주"});
+  assert.equal(west.count, 51);
+  assert.ok(west.items.every(({record}) => record.group === "서-2"));
+  const elementaryMatch = find({q:"효광초",set:elementary.id,province:"광주"}).items[0]?.record;
+  assert.deepEqual([elementaryMatch?.group, elementaryMatch?.status, elementaryMatch?.page], ["서-2","휴교",5]);
+  const kindergartenMatch = find({q:"화개",set:kindergarten.id,province:"광주"}).items[0]?.record;
+  assert.deepEqual([kindergartenMatch?.group, kindergartenMatch?.status, kindergartenMatch?.page], ["서-2","휴원",undefined]);
+  assert.match(kindergartenMatch.note, /9월 1일자 재개원/u);
+  assert.equal(find({q:"충효분교",kind:"zone"}).items.find(({set}) => set === elementary)?.record.group, "동-5");
+  assert.equal(find({kind:"grade",province:"전남",set:"jne-school-2027"}).count, 481);
+  assert.equal(find({kind:"zone",province:"전남"}).conflict, true);
 });
 
 test("전남 현행·예정 급지표와 원문 표의 목포 개정값을 구분한다", () => {
@@ -258,17 +291,22 @@ test("제13조 제6항 가산점을 기본점수와 구분해 상한까지 더�
 });
 
 test("변경표는 새 판본을 직전 판본과 대조하고 양쪽의 원문을 표시한다", () => {
-  const data = {transfers, archive};
-  assert.deepEqual(compareTransferData(data,data),[]);
-  const [rates, school] = compareTransferData(data,data,["jne-school-2027", "jne-2027"]);
+  const baseline = {transfers, archive, sources:data("sources").sources};
+  assert.deepEqual(compareTransferData(baseline,baseline),[]);
+  const [rates, school] = compareTransferData(baseline,baseline,["jne-school-2027", "jne-2027"]);
   const effective = rates.entries.find(row => row.label === "시행일");
   assert.deepEqual([effective.previous.value,effective.candidate.value,effective.candidate.reference.page],
     ["2026-03-01","2027-03-01",38]);
   const sijeon = school.entries.find(row => row.label.includes("시전"));
   assert.deepEqual([sijeon.previous.value,sijeon.candidate.value,sijeon.candidate.reference.page],["a급지","b급지",5]);
-  const draft = structuredClone(data);
+  const [gwangju] = compareTransferData(baseline,baseline,["gj-kindergarten-2027"]);
+  const hwagae = gwangju.entries.find(row => row.label.includes("화개초등학교병설유치원"));
+  assert.equal(hwagae.candidate.value,"서-2 · 휴원");
+  assert.equal(hwagae.candidate.reference.label,"제7조 표 1");
+  assert.equal(new URL(hwagae.candidate.source.url).searchParams.get("acode"),"24892");
+  const draft = structuredClone(baseline);
   draft.transfers.localRules[0].rates["health-nutrition"]["나c"] = "0.13";
-  const [yeosu] = compareTransferData(data,draft);
+  const [yeosu] = compareTransferData(baseline,draft);
   assert.equal(yeosu.entries.length,2);
   assert.equal(yeosu.entries[0].candidate.source.noticeNo,"제2026-46호");
   assert.equal(yeosu.entries[0].candidate.reference.page,13);

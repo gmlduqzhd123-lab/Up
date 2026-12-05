@@ -56,13 +56,19 @@
       "id": "gwangju",
       "name": "광주",
       "authority": "전남광주통합특별시교육청",
+      "guideId": "gwangju-personnel-2027",
       "sourceIds": [
         "gwangju-2026",
         "gwangju-2027",
+        "gwangju-kindergarten-2027",
+        "gwangju-elementary-2027-forms",
+        "gwangju-kindergarten-2027-forms",
+        "gj-2027-elementary-zones-post",
+        "gj-2027-kindergarten-zones-post",
         "transition",
         "integration"
       ],
-      "summary": "종전 광주 관할 초등 인사 기준입니다. 2027학년도 승진임용의 우선 고려 요건과 적용 시점을 확인할 수 있습니다.",
+      "summary": "종전 광주 관할 유치원·초등 교원의 2027학년도 승진임용과 전보 기준, 동·서부 학교별 인사구역을 확인합니다.",
       "aliases": [
         "광주광역시",
         "광주권",

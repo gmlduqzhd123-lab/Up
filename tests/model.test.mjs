@@ -73,6 +73,20 @@ test("2027년 전남 인사 길잡이와 공고, 시행일 및 서식을 연결�
   assert.equal(new URL(forms.url).searchParams.get("nttSn"),"5200903");
 });
 
+test("2027년 광주 유·초등 길잡이와 학교군 공고가 전남 기준과 별도로 열린다", () => {
+  const region = catalog.regions.find(item=>item.id === "gwangju");
+  const guide = catalog.guides.find(item=>item.id === region.guideId);
+  const index = makeSearchIndex(catalog,"2026-12-05");
+  assert.equal(search(index,"2027 광주 승진 전보 기준","guide")[0].href,"#/guide/gwangju-personnel-2027");
+  const schoolRoutes = guide.links.map(link=>parseRoute(link.href)).filter(({segments})=>segments[1] === "schools");
+  assert.deepEqual(schoolRoutes.map(({params})=>[params.get("set"),params.get("province")]),
+    [["gj-elementary-2027","광주"],["gj-kindergarten-2027","광주"]]);
+  const rule = catalog.rules.find(item=>item.id === "gj-kindergarten-appoint-27");
+  assert.equal(appliesOn(rule,"2027-02-28"),false);
+  assert.equal(appliesOn(rule,"2027-03-01"),true);
+  assert.equal(new URL(allSources.find(item=>item.id === rule.sources[0]).url).searchParams.get("number"),"6147");
+});
+
 test("전남 연구학교와 농어촌 상한의 판본 경계가 정확하다", () => {
   const amount = (key, date) => catalog.rules.find(rule => rule.region === "jeonnam" && rule.key === key && appliesOn(rule,date))?.amount;
   assert.equal(amount("research-cap","2027-02-28"), "합산 상한 1.25점");

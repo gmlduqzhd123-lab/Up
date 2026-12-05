@@ -57,6 +57,70 @@ async function review(name, viewport, touch) {
     const officialSchoolList = page.getByRole("link",{name:/학교급지표 교육청 게시글/});
     assert.equal(new URL(await officialSchoolList.getAttribute("href")).searchParams.get("nttSn"),"5202438");
     await page.getByRole("status").filter({hasText:"481건"}).waitFor();
+
+    await open("");
+    await activate(page.getByRole("link",{name:"광주 2027학년도 기준",exact:true}));
+    await page.locator("#rule-gj-kindergarten-appoint-27").waitFor();
+    await activate(page.getByRole("link",{name:"2027학년도 광주 유·초등 승진·전보 기준 보기",exact:true}));
+    await page.getByRole("heading",{name:"2027학년도 광주 유·초등 승진·전보 기준",exact:true}).waitFor();
+    for (const [label,number] of [["초등 교장·교감 승진임용","6137"],["유치원 원장·원감 승진임용","6147"]]) {
+      const card = page.locator(".information-card").filter({has:page.getByRole("heading",{name:label,exact:true})});
+      const official = card.getByRole("link",{name:/인사관리기준/});
+      assert.equal(new URL(await official.getAttribute("href")).searchParams.get("number"),number);
+    }
+    await capture(page,name+"-gwangju-2027-guide");
+    await activate(page.getByRole("link",{name:"광주 전보 기준과 서식",exact:true}));
+    await page.getByRole("heading",{name:"광주 초등 정기전보와 학교군",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"광주 유치원 정기전보와 유치원군",exact:true}).waitFor();
+    assert.equal(await page.getByRole("heading",{name:"전남 정기 전보와 점수",exact:true}).count(),0);
+    const areaSwitcher = page.getByRole("navigation",{name:"교원 인사이동 관할"});
+    await activate(areaSwitcher.getByRole("link",{name:"전남 기준",exact:true}));
+    await page.getByRole("heading",{name:"전남 정기 전보와 점수",exact:true}).waitFor();
+    assert.equal(await page.getByRole("heading",{name:"광주 초등 정기전보와 학교군",exact:true}).count(),0);
+    await activate(areaSwitcher.getByRole("link",{name:"광주 기준",exact:true}));
+    const transferMenu = page.getByRole("navigation",{name:"교원 인사이동 자료 유형"});
+    await activate(transferMenu.getByRole("link",{name:"농어촌 점수",exact:true}));
+    await page.getByRole("heading",{name:"광주 농촌지역학교 근무 경력",exact:true}).waitFor();
+    assert.match(await page.getByRole("link",{name:/광주 초등 농촌지역학교/}).getAttribute("href"),/#page=94$/);
+
+    await open("#/guide/gwangju-personnel-2027");
+    await activate(page.getByRole("link",{name:"광주 초등 학교군 검색",exact:true}));
+    await page.getByRole("status").filter({hasText:"157건"}).waitFor();
+    const gwangjuForm = page.getByRole("form",{name:"학교별 인사 급지와 지정 이력 검색"});
+    const gwangjuQuery = gwangjuForm.getByRole("searchbox");
+    const gwangjuSubmit = gwangjuForm.getByRole("button",{name:"학교 검색",exact:true});
+    assert.equal(await gwangjuForm.getByLabel("자료 판본").inputValue(),"gj-elementary-2027");
+    assert.equal(await gwangjuForm.getByLabel("시·도").inputValue(),"광주");
+    await gwangjuQuery.fill("효광초");
+    await activate(gwangjuSubmit);
+    const elementary = page.locator(".school-record").filter({has:page.getByRole("heading",{name:"효광초등학교",exact:true})});
+    await elementary.getByText("서-2",{exact:true}).waitFor();
+    await elementary.getByText("휴교",{exact:true}).waitFor();
+    assert.match(await elementary.getByRole("link",{name:/원문 PDF 5쪽/}).getAttribute("href"),/#page=5$/);
+    await capture(page,name+"-gwangju-elementary-zone");
+
+    await open("#/guide/gwangju-personnel-2027");
+    await activate(page.getByRole("link",{name:"광주 유치원군 검색",exact:true}));
+    await page.getByRole("status").filter({hasText:"139건"}).waitFor();
+    const gyNotice = page.getByRole("link",{name:/인사구역 일람표 교육청 게시글/});
+    assert.equal(new URL(await gyNotice.getAttribute("href")).searchParams.get("acode"),"24892");
+    await gwangjuQuery.fill("서-2");
+    await activate(gwangjuSubmit);
+    await page.getByRole("status").filter({hasText:"23건"}).waitFor();
+    await gwangjuQuery.fill("화개");
+    await activate(gwangjuSubmit);
+    const kindergarten = page.locator(".school-record").filter({has:page.getByRole("heading",{name:"화개초등학교병설유치원",exact:true})});
+    await kindergarten.getByText("서-2",{exact:true}).waitFor();
+    await kindergarten.getByText("휴원",{exact:true}).waitFor();
+    await kindergarten.getByText(/9월 1일자 재개원 예정/).waitFor();
+    await capture(page,name+"-gwangju-kindergarten-zone");
+    const schoolAreas = page.getByRole("navigation",{name:"지역별 전보 학교 자료"});
+    await activate(schoolAreas.getByRole("link",{name:"전남 인사 급지",exact:true}));
+    await schoolAreas.locator('a[aria-current="page"]').filter({hasText:"전남 인사 급지"}).waitFor();
+    assert.equal(await gwangjuForm.getByLabel("시·도").inputValue(),"전남");
+    assert.equal(await gwangjuForm.getByLabel("자료 판본").inputValue(),"kind:grade");
+    assert.equal(await kindergarten.count(),0);
+
     await open("#/regions/jeonnam?asOf=2027-03-01");
     await page.getByLabel("조회 기준일",{exact:true}).waitFor();
     const toggle=page.getByRole("button",{name:"메뉴",exact:true});
@@ -97,7 +161,7 @@ async function review(name, viewport, touch) {
     await page.getByText("학교명 ‘여수한려초’ 기준으로 검색했습니다.",{exact:true}).waitFor();
     await page.getByRole("searchbox").fill("교감 자격연수");
     await activate(page.getByRole("button",{name:"검색",exact:true}));
-    const other = page.getByRole("link",{name:"자료 5건 보기",exact:true});
+    const other = page.getByRole("link",{name:"자료 6건 보기",exact:true});
     await other.waitFor();
     await page.getByRole("link",{name:"영상 13건 보기",exact:true}).waitFor();
     await activate(other);
