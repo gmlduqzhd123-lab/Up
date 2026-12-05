@@ -12,6 +12,7 @@ const screenshots = process.env.SCREENSHOT_DIR;
 const axePath = process.env.AXE_MODULE;
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, headless: true });
 const phone = { viewport:{width:390,height:844}, deviceScaleFactor:2, isMobile:true, hasTouch:true };
+const homeHeading = "초등교사 승진과 교육전문직 전직";
 const iframeApi = "https://www.youtube.com/iframe_api";
 const embedPattern = "https://www.youtube-nocookie.com/embed/**";
 const playerFixture = `
@@ -34,6 +35,12 @@ async function choose(locator, touch) {
   await locator[touch ? "tap" : "click"]();
 }
 
+async function chooseHeader(page, name, touch) {
+  const toggle = page.locator(".menu-toggle");
+  if (await toggle.isVisible() && await toggle.getAttribute("aria-expanded") !== "true") await choose(toggle, touch);
+  await choose(page.locator(".site-links").getByRole("link", { name, exact:true }), touch);
+}
+
 async function inFirstScreen(locator) {
   const box = await locator.evaluate(element => {
     const { top, bottom } = element.getBoundingClientRect();
@@ -43,7 +50,7 @@ async function inFirstScreen(locator) {
 }
 
 async function checkHeader(page) {
-  const hits = await page.locator(".brand, .primary-nav a, .header-tools > a, .header-utilities > summary").evaluateAll(controls => controls.map(control => {
+  const hits = await page.locator(".brand:visible, .menu-toggle:visible, .primary-nav a:visible, .header-tools > a:visible, .header-utilities > summary:visible").evaluateAll(controls => controls.map(control => {
     const box = control.getBoundingClientRect();
     const center = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
     return {
@@ -89,8 +96,14 @@ async function checkProfile(label, options, touch) {
   });
   try {
     await page.goto(url.href);
-    await pageIs(page, /처음부터 차근차근/);
-    await page.locator(".hero img").evaluate(image => image.decode());
+    await pageIs(page, homeHeading);
+    const font = await page.locator(".hero h1").evaluate(async element => {
+      const faces = await document.fonts.load('740 32px "Pretendard Variable"', element.textContent);
+      return { family:getComputedStyle(element).fontFamily, loaded:faces.length > 0 && faces.every(face => face.status === "loaded") };
+    });
+    assert.match(font.family, /Pretendard Variable/);
+    assert.ok(font.loaded);
+    await inFirstScreen(page.getByRole("searchbox", { name:"자료와 영상 검색" }));
     await screenshot(page, `${label}-home`);
     await checkAxe(page, `${label} home`);
     for (const name of ["교감·교장 준비", "내 교육청 기준", "장학사·장학관 전직"]) {
@@ -102,7 +115,7 @@ async function checkProfile(label, options, touch) {
       await pageIs(page, `${name} 지역 기준`);
       assert.equal(new URL(page.url()).hash, `#/regions/${id}?asOf=2027-03-01`);
       await choose(homeLink, touch);
-      await pageIs(page, /처음부터 차근차근/);
+      await pageIs(page, homeHeading);
     }
     await choose(page.getByRole("link", { name:"교감·교장 준비" }), touch);
     await pageIs(page, "교사에서 교감까지");
@@ -110,10 +123,12 @@ async function checkProfile(label, options, touch) {
     await page.getByRole("heading", { name:"승진후보자명부 등재" }).waitFor();
     assert.equal(await page.getByRole("button", { name:/즐겨찾기/ }).count(), 0);
 
-    await choose(page.getByRole("link", { name:"통합검색", exact:true }), touch);
-    await pageIs(page, "통합검색");
+    await checkAxe(page, `${label} guide`);
+    await choose(homeLink, touch);
+    await pageIs(page, homeHeading);
     await page.getByRole("searchbox").fill("근평");
     await choose(page.getByRole("button", { name:"검색", exact:true }), touch);
+    await pageIs(page, "통합검색");
     await page.getByRole("link", { name:"근무성적평정", exact:true }).waitFor();
     await page.getByLabel("자료 유형").selectOption("term");
     await page.getByRole("link", { name:"근무성적평정", exact:true }).waitFor();
@@ -121,7 +136,7 @@ async function checkProfile(label, options, touch) {
     await choose(page.getByRole("link", { name:"근무성적평정", exact:true }), touch);
     await pageIs(page, "근무성적평정");
 
-    await choose(page.getByRole("navigation", { name:"주 메뉴" }).getByRole("link", { name:"지역 기준" }), touch);
+    await chooseHeader(page, "지역 기준", touch);
     await pageIs(page, "내 지역 기준");
     assert.equal(await page.locator(".region-card").count(), 17);
     await page.getByLabel("권역", { exact:true }).selectOption("jeonnam");
@@ -181,7 +196,7 @@ async function checkProfile(label, options, touch) {
     await page.goto(new URL("#/regions/seoul?asOf=2025-03-01", url).href);
     assert.equal(await page.locator("#as-of").isVisible(), false);
 
-    await choose(page.getByRole("navigation", { name:"주 메뉴" }).getByRole("link", { name:"점수 체험" }), touch);
+    await chooseHeader(page, "점수 체험", touch);
     await pageIs(page, "점수 구조 체험");
     assert.equal(await page.locator("#weighted-score").textContent(), "98.010");
     assert.equal(await page.locator("#example-total").textContent(), "198.010");
@@ -207,16 +222,16 @@ async function checkProfile(label, options, touch) {
     await choose(page.getByRole("button", {name:"예제 초기화"}), touch);
     assert.equal(await page.locator("#weighted-score").textContent(), "98.010");
     await screenshot(page, `${label}-practice`);
+    await checkAxe(page, `${label} practice`);
     await choose(page.getByRole("link", {name:"교장 승진",exact:true}), touch);
     await page.getByRole("heading", {name:"교장 기본점 185점"}).waitFor();
     assert.equal(await page.locator("#example-total").textContent(), "182.350");
     assert.deepEqual(await weights.allTextContents(), ["34%", "33%", "33%"]);
 
     assert.deepEqual(remoteRequests, []);
-    const menu = page.getByRole("navigation", { name:"주 메뉴" });
-    assert.equal(await menu.getByRole("link", { name:"내 학습" }).count(), 0);
-    const professionalTab = menu.getByRole("link", {name:"교육전문직",exact:true});
-    await choose(professionalTab, touch);
+    assert.equal(await page.locator(".primary-nav").getByText("내 학습", {exact:true}).count(), 0);
+    const professionalTab = page.locator('.primary-nav [data-nav="professional"]');
+    await chooseHeader(page, "교육전문직", touch);
     await pageIs(page, "장학사·장학관 전직 길잡이");
     assert.equal(await professionalTab.getAttribute("aria-current"), "page");
     await inFirstScreen(page.getByRole("link", {name:"법정 자격 확인",exact:true}));
@@ -244,8 +259,8 @@ async function checkProfile(label, options, touch) {
     await screenshot(page, `${label}-professional`);
     await checkAxe(page, `${label} professional`);
 
-    const videoTab = menu.getByRole("link", { name:"참조영상" });
-    await choose(videoTab, touch);
+    const videoTab = page.locator('.primary-nav [data-nav="videos"]');
+    await chooseHeader(page, "참조영상", touch);
     await pageIs(page, "참조영상");
     await page.getByRole("heading", { name:"영상 목록" }).waitFor();
     assert.equal(await videoTab.getAttribute("aria-current"), "page");
@@ -374,7 +389,7 @@ async function checkProfile(label, options, touch) {
     await page.getByText("100개", { exact:true }).waitFor();
     assert.equal(await count.textContent(), "100개");
 
-    await choose(page.getByRole("link", { name:"통합검색", exact:true }), touch);
+    await chooseHeader(page, "통합검색", touch);
     await pageIs(page, "통합검색");
     await choose(page.getByRole("link", { name:"교감 자격연수", exact:true }), touch);
     const resultTypes = page.getByRole("navigation", { name:"검색 결과 유형" });
@@ -408,7 +423,7 @@ async function checkProfile(label, options, touch) {
     await page.getByRole("heading", { name:"자료 검색 결과" }).waitFor();
     assert.equal(await page.getByRole("searchbox").inputValue(), "교감 자격연수");
     assert.equal(await page.getByLabel("자료 유형").inputValue(), "term");
-    await choose(page.getByRole("link", { name:"통합검색", exact:true }), touch);
+    await chooseHeader(page, "통합검색", touch);
     await choose(page.getByRole("link", { name:"장학사", exact:true }), touch);
     await page.locator(".result-item").first().waitFor();
     assert.deepEqual((await page.locator(".result-item > a").allTextContents()).slice(0, 2), [
@@ -446,7 +461,7 @@ async function checkProfile(label, options, touch) {
     await resultTypes.getByRole("link", {name:"자료 5",exact:true}).waitFor();
     assert.deepEqual(errors, []);
     assert.ok(remoteRequests.every(request => request === iframeApi || ["i.ytimg.com", "www.youtube-nocookie.com"].includes(new URL(request).hostname)));
-    console.log(`${label} PASS · 날짜 비교, 가중치, 통합검색과 결과 복귀, 영상 목록과 내장 재생(대역)${axePath ? ", 접근성 자동 점검" : ""}`);
+    console.log(`${label} PASS · Pretendard 로딩, 홈 통합검색, 지역 기준, 점수 체험, 교육전문직, 영상 목록과 내장 재생(대역)${axePath ? ", 접근성 자동 점검" : ""}`);
   } finally {
     await context.close();
   }
@@ -456,7 +471,7 @@ async function extraChecks() {
   for (const width of [320, 360, 768, 1024]) {
     const page = await browser.newPage({viewport:{width,height:900},hasTouch:width < 800,isMobile:width < 700,serviceWorkers:"block"});
     for (const [path, title] of [
-      ["", /처음부터 차근차근/], ["#/guide", "교사에서 교감까지"], ["#/regions/jeonnam?asOf=2027-03-01", "전남 지역 기준"],
+      ["", homeHeading], ["#/guide", "교사에서 교감까지"], ["#/regions/jeonnam?asOf=2027-03-01", "전남 지역 기준"],
       ["#/practice", "점수 구조 체험"], ["#/professional", "장학사·장학관 전직 길잡이"], ["#/videos", "참조영상"],
       ["#/search?q=교감+자격연수&view=videos", "통합검색"],
     ]) {
@@ -465,7 +480,18 @@ async function extraChecks() {
       await pageIs(page, title);
       if (!path) {
         await checkHeader(page);
-        if (width === 320) {
+        if (width <= 360) {
+          const toggle = page.getByRole("button", {name:"메뉴",exact:true});
+          const links = page.locator("#site-links");
+          assert.equal(await links.isVisible(), false);
+          await choose(toggle, true);
+          assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+          await checkHeader(page);
+          if (width === 360) {
+            await page.keyboard.press("Escape");
+            assert.ok(await toggle.evaluate(el => el.getAttribute("aria-expanded") === "false" && document.activeElement === el));
+            continue;
+          }
           const tools = page.locator(".header-utilities");
           const summary = tools.locator("summary");
           await choose(summary, true);
@@ -481,6 +507,11 @@ async function extraChecks() {
           await install.waitFor({state:"detached"});
           await page.keyboard.press("Escape");
           assert.ok(await summary.evaluate(el => !el.parentElement.open && document.activeElement === el));
+          await page.keyboard.press("Escape");
+          assert.ok(await toggle.evaluate(el => el.getAttribute("aria-expanded") === "false" && document.activeElement === el));
+          await chooseHeader(page, "승진 길잡이", true);
+          await pageIs(page, "교사에서 교감까지");
+          assert.equal(await links.isVisible(), false);
         }
       }
     }
@@ -491,16 +522,17 @@ async function extraChecks() {
 
   const keyboardPage = await browser.newPage({viewport:{width:1440,height:900}});
   await keyboardPage.goto(url.href);
-  await pageIs(keyboardPage, /처음부터 차근차근/);
+  await pageIs(keyboardPage, homeHeading);
   await keyboardPage.keyboard.press("Tab");
   assert.equal(await keyboardPage.locator(":focus").textContent(), "본문으로 건너뛰기");
   await keyboardPage.keyboard.press("Enter");
   assert.equal(await keyboardPage.locator(":focus").getAttribute("id"), "main-content");
   await keyboardPage.keyboard.press("Tab");
-  assert.equal(await keyboardPage.locator(":focus").textContent(), "교감·교장 준비");
+  assert.equal(await keyboardPage.locator(":focus").getAttribute("id"), "search-query");
+  await keyboardPage.keyboard.type("근평");
   await keyboardPage.keyboard.press("Enter");
-  await pageIs(keyboardPage, "교사에서 교감까지");
-  assert.equal(await keyboardPage.locator(":focus").textContent(), "교사에서 교감까지");
+  await pageIs(keyboardPage, "통합검색");
+  assert.equal(await keyboardPage.locator(":focus").textContent(), "통합검색");
   await keyboardPage.close();
 
   const failedData = await browser.newPage({serviceWorkers:"block"});
@@ -510,7 +542,7 @@ async function extraChecks() {
   await pageIs(failedData, "자료를 불러오지 못했습니다");
   await failedData.unroute(failurePattern);
   await failedData.getByRole("button", { name:"다시 불러오기" }).click();
-  await pageIs(failedData, /처음부터 차근차근/);
+  await pageIs(failedData, homeHeading);
   await failedData.close();
 
   const videosFailure = await browser.newPage({serviceWorkers:"block"});

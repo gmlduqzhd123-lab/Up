@@ -29,7 +29,7 @@ function searchForm({query = "", type = "all", view = ""} = {}) {
       <div class="search-field">
         ${icon("search")}
         <input id="search-query" type="search" name="q" value="${e(query)}" maxlength="80" autocomplete="off" enterkeyhint="search"
-          placeholder="교감 되려면, 자격연수, 전남">
+          placeholder="${view ? "교감 되려면, 자격연수, 전남" : "교감 자격연수, 장학사, 전남"}">
       </div>
       <button class="button primary" type="submit">검색</button>
     </div>
@@ -42,43 +42,40 @@ function searchForm({query = "", type = "all", view = ""} = {}) {
 }
 
 export function home(catalog) {
-  const cards = [
-    {title:"승진 용어사전",body:"근평, 명부, 자격연수처럼 자주 나오는 용어를 쉬운 말로 확인해요.",href:"#/glossary",icon:"book",color:""},
-    {title:"가상 점수 체험",body:"교감 200점과 교장 185점의 구성, 근무성적을 합산하는 법을 살펴봐요.",href:"#/practice",icon:"calc",color:"cool"},
-    {title:"참조영상",body:"자격연수와 연구실적에 관한 설명을 영상으로 들어봐요.",href:"#/videos",icon:"play",color:"warm"},
+  const paths = [
+    { title:"교감·교장 준비", body:"자격연수부터 승진임용까지", href:"#/guide", icon:"book" },
+    { title:"내 교육청 기준", body:`${catalog.regions.length}개 권역의 공식 자료`, href:"#/regions", icon:"pin" },
+    { title:"장학사·장학관 전직", body:"법정 자격과 지역별 전형", href:"#/professional", icon:"briefcase" },
   ];
+  const asOf = "2027-03-01";
+  const regions = ["jeonnam", "gwangju"].map(id => catalog.regionById.get(id));
   return `<div class="shell home">
     <section class="hero" aria-labelledby="home-title">
       <div class="hero-copy">
-        <p class="eyebrow">국공립 초등교사 길잡이</p>
-        <h1 id="home-title" tabindex="-1" data-page-title><span>초등교사 승진,</span><span>처음부터 차근차근</span></h1>
-        <p class="hero-summary">교감·교장 승진, 내 교육청의 기준, 장학사·장학관 전직을 처음부터 알아보세요.</p>
-        <div class="hero-actions">
-          <a class="button primary" href="#/guide">교감·교장 준비</a>
-          <a class="button" href="#/regions">내 교육청 기준</a>
-          <a class="button" href="#/professional">장학사·장학관 전직</a>
-        </div>
+        <h1 id="home-title" tabindex="-1" data-page-title>초등교사 승진과 <span>교육전문직 전직</span></h1>
+        <p class="hero-summary">국공립 초등교사를 위한 승진 절차와 교육청별 기준, 장학사·장학관 전직 요건을 확인하세요.</p>
+        ${searchForm()}
       </div>
-      <div class="hero-visual"><img src="assets/guidebook.webp" width="1536" height="1024" fetchpriority="high" alt=""></div>
-    </section>
-    <div class="home-search">${searchForm()}</div>
-    <section class="home-update" aria-labelledby="home-update-title">
-      <h2 id="home-update-title">2027학년도 지역 기준</h2>
-      <div class="actions">
-        <a class="chip" href="${route("regions/jeonnam", {asOf:"2027-03-01"})}">전남 2027학년도 기준</a>
-        <a class="chip" href="${route("regions/gwangju", {asOf:"2027-03-01"})}">광주 2027학년도 기준</a>
-      </div>
-    </section>
-    <section aria-labelledby="home-topics">
-      <h2 class="home-section-heading" id="home-topics">자주 찾는 자료</h2>
-      <div class="home-cards">
-        ${cards.map(card => `<a class="home-card" href="${e(card.href)}">
-          <span class="icon-box ${card.color}">${icon(card.icon)}</span>
-          <h3>${e(card.title)}</h3><p>${e(card.body)}</p>
+      <aside class="hero-regions" aria-labelledby="home-region-title">
+        <h2 id="home-region-title">2027학년도 지역 기준</h2>
+        ${regions.map(region => `<a href="${route(`regions/${region.id}`, {asOf})}" aria-label="${e(region.name)} 2027학년도 기준">
+          <span><strong>${e(region.name)}</strong><time datetime="${asOf}">${e(displayDate(asOf))} 기준</time></span>
+          ${icon("arrow-up-right")}
         </a>`).join("")}
-      </div>
+      </aside>
     </section>
-    <p class="sr-only">자료 확인일 ${e(displayDate(catalog.reviewedOn))}</p>
+    <nav class="home-cards" aria-label="주요 바로가기">
+      ${paths.map(path => `<a class="home-card" href="${e(path.href)}" aria-labelledby="home-${path.icon}-title" aria-describedby="home-${path.icon}-description">
+        <span class="icon-box">${icon(path.icon)}</span>
+        <span><strong id="home-${path.icon}-title">${e(path.title)}</strong><small id="home-${path.icon}-description">${e(path.body)}</small></span>
+        ${icon("chevron")}
+      </a>`).join("")}
+    </nav>
+    <nav class="home-resources" aria-label="자주 찾는 자료">
+      <a href="#/glossary">승진 용어사전</a>
+      <a href="#/practice">가상 점수 체험</a>
+      <a href="#/videos">참조영상</a>
+    </nav>
   </div>`;
 }
 

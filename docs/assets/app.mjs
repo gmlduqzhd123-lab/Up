@@ -3,6 +3,8 @@ import { glossaryPage, guidePage, home, noticePage, practiceOutput, practicePage
 import { closeVideo, showVideo } from "./video-player.mjs";
 
 const main = document.querySelector("#main-content");
+const sitebar = document.querySelector(".sitebar");
+const menuToggle = document.querySelector(".menu-toggle");
 const utilities = document.querySelector(".header-utilities");
 const resultSelector = ".video-card [data-play-video], .result-item > a";
 const homeTitle = "초등승진 대백과";
@@ -209,19 +211,38 @@ function submitVideoSearch(form, focusId) {
   navigate(makeRoute("videos", { q, topic: Object.hasOwn(videoTopics, topic) ? topic : "" }), focusId);
 }
 
+function closeSiteMenu() {
+  menuToggle?.setAttribute("aria-expanded", "false");
+  if (utilities) utilities.open = false;
+}
+
+menuToggle?.addEventListener("click", () => {
+  if (menuToggle.getAttribute("aria-expanded") === "true") closeSiteMenu();
+  else menuToggle.setAttribute("aria-expanded", "true");
+});
+
 window.addEventListener("hashchange", () => {
   closeVideo();
-  if (utilities) utilities.open = false;
+  closeSiteMenu();
   const focusId = pendingFocus;
   pendingFocus = "";
   render({ focus: true, focusId });
 });
 
 document.addEventListener("click", event => {
-  if (utilities?.open && !event.target.closest(".header-utilities, .ysi-back, .yq-back")) utilities.open = false;
+  const insideDialog = event.target.closest(".ysi-back, .yq-back");
+  if (!insideDialog && !sitebar.contains(event.target)) closeSiteMenu();
+  else if (utilities?.open && !insideDialog && !utilities.contains(event.target)) utilities.open = false;
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const link = event.target.closest('a[href^="#/"]');
-  if (!link || link.hash === window.location.hash) return;
+  if (!link) return;
+  if (link.hash === window.location.hash) {
+    if (sitebar.contains(link) && menuToggle?.getAttribute("aria-expanded") === "true") {
+      closeSiteMenu();
+      menuToggle.focus();
+    }
+    return;
+  }
   if (link.dataset.routeFocus) {
     event.preventDefault();
     navigate(link.hash, link.dataset.routeFocus);
@@ -232,8 +253,15 @@ document.addEventListener("click", event => {
 
 utilities?.addEventListener("keydown", event => {
   if (event.key !== "Escape" || !utilities.open) return;
+  event.stopPropagation();
   utilities.open = false;
   utilities.querySelector("summary").focus();
+});
+
+sitebar.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || menuToggle?.getAttribute("aria-expanded") !== "true") return;
+  closeSiteMenu();
+  menuToggle.focus();
 });
 
 document.querySelector(".skip-link").addEventListener("click", event => {
