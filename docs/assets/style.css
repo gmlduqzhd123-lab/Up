@@ -602,3 +602,16 @@ body :is(.ysi-primary, .yq-card .yq-close) { background: var(--accent); border-r
   .transfer-grade-form button { justify-self: start; }
   .transfer-point-table :is(th, td) { padding-inline: .25rem; font-size: .9rem; }
 }
+
+/* 엽쌤 공통: 설치·QR은 접는 메뉴가 아니라 맨 윗줄에 */
+.ys-btn { background: none; font: inherit; font-size: .88rem; font-weight: 750; cursor: pointer; white-space: nowrap; }
+.ys-mobile-top { display: none; }
+@media (max-width: 44rem) {
+  .sitebar { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: .35rem; }
+  .ys-mobile-top { display: flex; gap: .3rem; }
+  .ys-mobile-top .ys-btn { justify-content: center; padding-inline: .5rem; font-size: .82rem; }
+  .ys-desk { display: none; }
+}
+@media (max-width: 23rem) {
+  .menu-toggle { padding-inline: .4rem; }
+}
