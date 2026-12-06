@@ -774,23 +774,21 @@ async function extraChecks() {
             }));
             continue;
           }
-          const tools = page.locator(".header-utilities");
-          const summary = tools.locator("summary");
-          await choose(summary, true);
+          // 설치·QR은 메뉴 안이 아니라 맨 윗줄(.ys-mobile-top)에 있다
+          const tools = page.locator(".ys-mobile-top");
+          await page.keyboard.press("Escape");
+          assert.ok(await toggle.evaluate(el => el.getAttribute("aria-expanded") === "false"));
           await choose(tools.getByRole("button", {name:"QR 코드로 접속"}), true);
           const qr = page.getByRole("dialog", {name:/카메라로 찍어서 들어와요/});
           await qr.waitFor();
           await qr.getByRole("img", {name:/주소 QR 코드/}).evaluate(image => image.decode());
           await choose(qr.getByRole("button", {name:"닫기",exact:true}), true);
-          await choose(tools.getByRole("button", {name:"앱 설치",exact:true}), true);
+          await choose(tools.getByRole("button", {name:"📲 설치",exact:true}), true);
           const install = page.getByRole("dialog", {name:/앱으로 설치하기/});
           await install.waitFor();
           await page.keyboard.press("Escape");
           await install.waitFor({state:"detached"});
-          await page.keyboard.press("Escape");
-          assert.ok(await summary.evaluate(el => !el.parentElement.open && document.activeElement === el));
-          await page.keyboard.press("Escape");
-          assert.ok(await toggle.evaluate(el => el.getAttribute("aria-expanded") === "false" && document.activeElement === el));
+          assert.ok(await toggle.evaluate(el => el.getAttribute("aria-expanded") === "false"));
           await chooseHeader(page, "승진 길잡이", true);
           await pageIs(page, "교사에서 교감까지");
           assert.equal(await links.isVisible(), false);
